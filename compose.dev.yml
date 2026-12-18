@@ -1,0 +1,42 @@
+# Dev overrides. Enabled via COMPOSE_FILE in .env (see .env.example).
+services:
+  web:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "app"]
+    volumes:
+      - ./app:/srv/app:ro
+      - ./migrations:/srv/migrations:ro
+
+  worker-fast:
+    command: ["arq", "app.worker.FastWorker", "--watch", "app"]
+    volumes:
+      - ./app:/srv/app:ro
+
+  worker-heavy:
+    command: ["arq", "app.worker.HeavyWorker", "--watch", "app"]
+    volumes:
+      - ./app:/srv/app:ro
+
+  # One-off tooling container: tests, lint, alembic revisions. Not started by `up`.
+  dev:
+    build: { context: ., target: dev }
+    image: ucpdf-dev
+    profiles: [tools]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://app:${POSTGRES_PASSWORD}@postgres:5432/app
+      REDIS_URL: redis://redis:6379/0
+      DATA_DIR: /tmp/jobs
+      APP_ENV: dev
+      SESSION_SECRET: ${SESSION_SECRET}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
+      ALLOWED_DOMAINS: ${ALLOWED_DOMAINS}
+      RUFF_CACHE_DIR: /tmp/.ruff_cache
+    volumes:
+      - .:/srv
+    tmpfs:
+      - /tmp:mode=1777
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
