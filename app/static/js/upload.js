@@ -21,6 +21,7 @@
     maxJob: Number(form.dataset.maxJobMb) * MB,
   };
   const early = form.dataset.uploadEarly === "true"; // upload on pick, start later (compress)
+  const late = early || form.dataset.secret === "true"; // options (passwords) only at start
   let files = [];
   let busy = false;
   let upload = null; // { id, promise } for the current file set in early mode
@@ -198,7 +199,7 @@
     progress.hidden = false;
     const total = list.reduce((s, f) => s + f.size, 0);
     let done = 0;
-    const { id } = await api("POST", "/jobs", { tool: cfg.tool, options: early ? {} : collectOptions() });
+    const { id } = await api("POST", "/jobs", { tool: cfg.tool, options: late ? {} : collectOptions() });
     holder.id = id;
     for (const [i, f] of list.entries()) {
       await putFile(`/jobs/${id}/files/${i}`, f, (loaded) => {
@@ -223,7 +224,7 @@
       if (early && !upload) uploadEarly();
       const id = early ? await upload.promise : await uploadAll(files, {});
       progressLabel.textContent = "Starting…";
-      const body = early ? { options: collectOptions() } : undefined;
+      const body = late ? { options: collectOptions() } : undefined;
       const { url } = await api("POST", `/jobs/${id}/start`, body);
       window.location.assign(url);
     } catch (err) {

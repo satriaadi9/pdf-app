@@ -134,7 +134,8 @@ async def test_images_to_pdf_flow(client, mock_google, enqueued, session, tmp_pa
         client, csrf, "images-to-pdf", [("Papan tulis.jpg", jpg), ("IMG_1.HEIC", heic)]
     )
     names = sorted(p.name for p in storage.in_dir(uuid.UUID(job_id)).iterdir())
-    assert names == ["000_Papan tulis.jpg", "001_IMG_1.heic"]  # real type decides the extension
+    assert names == ["000.jpg", "001.heic"]  # real type decides the extension; no user text
+    assert storage.load_names(uuid.UUID(job_id)) == ["Papan tulis.jpg", "IMG_1.HEIC"]
     assert await run_job({}, job_id) == "done"
     job = await _job(session, job_id)
     assert job.result_name == "Papan tulis-images.pdf"

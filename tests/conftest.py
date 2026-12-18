@@ -92,18 +92,45 @@ def app_redis(value: Any) -> Iterator[None]:
         app.state.redis = old
 
 
+class FakeRedis:
+    """Just the key/value calls the vault makes."""
+
+    def __init__(self) -> None:
+        self.data: dict[str, str] = {}
+
+    async def set(self, key: str, value: str, ex: int | None = None) -> None:
+        self.data[key] = value
+
+    async def getdel(self, key: str) -> str | None:
+        return self.data.pop(key, None)
+
+    async def delete(self, key: str) -> None:
+        self.data.pop(key, None)
+
+
+class Enqueued(list[str]):
+    """Job ids that were enqueued, plus the fake Redis the app used (pass ctx() to run_job)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.redis = FakeRedis()
+
+    def ctx(self) -> dict[str, Any]:
+        return {"redis": self.redis}
+
+
 @pytest.fixture
-def enqueued(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+def enqueued(monkeypatch: pytest.MonkeyPatch) -> Iterator[Enqueued]:
     """Capture job ids instead of sending them to Redis; tests call run_job themselves."""
     from app.jobs import service
 
-    calls: list[str] = []
+    calls = Enqueued()
 
     async def fake_enqueue(redis: Any, job: Any) -> None:
         calls.append(str(job.id))
 
     monkeypatch.setattr(service, "enqueue", fake_enqueue)
-    with app_redis(None):
+    with app_redis(calls.redis):
         yield calls
 
 

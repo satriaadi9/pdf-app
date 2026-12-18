@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -9,7 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.jobs import storage
+from app.jobs import storage, vault
 from app.jobs.purge import mark_purged
 from app.jobs.tools import TOOLS, Tool
 from app.models import ACTIVE_JOB_STATUSES, Job, JobStatus, User
@@ -78,7 +79,7 @@ async def create_job(
     job = Job(
         user_id=user.id,
         tool=tool.key,
-        options=opts.model_dump(mode="json"),
+        options=opts.model_dump(mode="json", exclude=set(tool.secret_fields)),
         status=JobStatus.UPLOADING,
         expires_at=datetime.now(UTC) + timedelta(minutes=policy.retention_minutes),
     )
@@ -133,7 +134,8 @@ async def add_file(
     if job.status != JobStatus.UPLOADING or job.input_count != index:
         dest.unlink(missing_ok=True)
         raise JobError("Upload the files one at a time, in order.", 409)
-    dest.rename(dest.with_name(storage.input_name(index, filename, mime)))
+    dest.rename(dest.with_name(storage.input_name(index, mime)))
+    await asyncio.to_thread(storage.save_name, job.id, index, filename)
     job.input_count += 1
     job.input_bytes += written
     if index == 0:
@@ -153,14 +155,21 @@ async def start_job(
     if job.status != JobStatus.UPLOADING:
         raise JobError("This job has already started.", 409)
     tool = TOOLS[job.tool]
+    secrets: dict[str, Any] = {}
     if options is not None:  # final choice made after upload (e.g. after the size estimate)
         try:
-            job.options = tool.options.model_validate(options).model_dump(mode="json")
+            opts = tool.options.model_validate(options)
         except ValidationError as exc:
             raise JobError(first_error(exc), 422) from None
+        job.options = opts.model_dump(mode="json", exclude=set(tool.secret_fields))
+        secrets = opts.model_dump(include=set(tool.secret_fields))
+    elif tool.secret_fields:
+        raise JobError("Enter the password.", 422)
     if job.input_count < tool.min_files:
         files = "file" if tool.min_files == 1 else "files"
         raise JobError(f"{tool.title} needs at least {tool.min_files} {files}.", 422)
+    if secrets:
+        await vault.put(redis, job.id, secrets)
     job.status = JobStatus.QUEUED
     await session.commit()
     await enqueue(redis, job)

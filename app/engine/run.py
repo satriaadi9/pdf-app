@@ -14,16 +14,21 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.engine import compress, convert, organize
+from app.engine import compress, convert, ocr, organize, security, stamp
 from app.engine.errors import EngineError
 from app.engine.options import (
     CompressOptions,
     ConvertImagesOptions,
     ImagesToPdfOptions,
     MergeOptions,
+    OcrOptions,
     OrganizeOptions,
+    PageNumbersOptions,
     PdfToImagesOptions,
+    ProtectOptions,
     SplitOptions,
+    UnlockOptions,
+    WatermarkOptions,
 )
 
 Fn = Callable[[list[Path], Any, Path], list[Path]]
@@ -36,6 +41,11 @@ TOOLS: dict[str, tuple[Fn, type[BaseModel]]] = {
     "images-to-pdf": (convert.images_to_pdf, ImagesToPdfOptions),
     "pdf-to-images": (convert.pdf_to_images, PdfToImagesOptions),
     "convert-images": (convert.convert_images, ConvertImagesOptions),
+    "protect": (security.protect, ProtectOptions),
+    "unlock": (security.unlock, UnlockOptions),
+    "watermark": (stamp.watermark, WatermarkOptions),
+    "page-numbers": (stamp.page_numbers, PageNumbersOptions),
+    "ocr": (ocr.ocr, OcrOptions),
 }
 
 

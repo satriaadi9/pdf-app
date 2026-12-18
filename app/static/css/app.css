@@ -54,7 +54,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; }
 button.link:hover { text-decoration: underline; }
 
-input[type="search"], input[type="number"], input:not([type]), select {
+input[type="search"], input[type="number"], input[type="text"], input[type="password"], input:not([type]), select {
   padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
 }
 input[type="number"] { width: 7rem; }
@@ -192,3 +192,4 @@ h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 .choices .field { flex-direction: row; align-items: center; font-weight: 400; margin-top: 0.4rem; }
 fieldset:disabled { opacity: 0.5; }
 .check { display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+.field > input[type="password"] { font-weight: 400; max-width: 20rem; }

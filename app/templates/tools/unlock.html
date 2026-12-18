@@ -1,0 +1,9 @@
+{% extends "tools/_base.html" %}
+{% block form_attrs %}data-secret="true"{% endblock %}
+{% block options %}
+<label class="field">Password
+  <input type="password" name="opt.password" maxlength="128" autocomplete="off">
+  <span class="muted small">Leave empty if the PDF opens without one but blocks printing or copying.</span></label>
+<p class="muted small">Only unlock files you are allowed to. The password is used once and never stored.</p>
+{% endblock %}
+{% block action %}Unlock{% endblock %}

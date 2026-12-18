@@ -33,6 +33,8 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 ## Hard rules
 1. `app/engine/` imports nothing from web, db, auth or jobs. Engine errors raise `EngineError(user_message)`.
 2. Never log file names, file contents or passwords. Log only job_id, tool, byte sizes and duration.
+   Paths hold no user text (`in/000.pdf`; names in `names.json`). Passwords are `Tool.secret_fields`:
+   sent only at POST /start, held in Redis by `jobs/vault.py` (read once), never in Postgres.
 3. No external URLs in the frontend: no CDN, fonts or analytics. Vendor everything into `static/vendor/`.
 4. Permission checks go only through `require_perm(Perm.X)`. Never compare roles inline in routers.
 5. Nobody, superadmin included, can read another user's files. Job lookups always filter by `user_id`, and a miss returns 404, not 403.

@@ -79,3 +79,47 @@ class ConvertImagesOptions(_Opts):
     quality: int = Field(85, ge=30, le=100)  # ignored for PNG (always lossless)
     max_size: int = Field(0, ge=0, le=20000)  # longest edge in px; 0 = keep
     keep_metadata: bool = False  # False drops EXIF/GPS/XMP but keeps the colour profile
+
+
+class ProtectOptions(_Opts):
+    password: str = Field("", max_length=128)  # secret: never stored, see Tool.secret_fields
+    allow_print: bool = True
+    allow_copy: bool = True
+    allow_edit: bool = True
+
+
+class UnlockOptions(_Opts):
+    password: str = Field("", max_length=128)  # secret; empty works for edit-restricted PDFs
+
+
+class WatermarkOptions(_Opts):
+    text: str = Field("CONFIDENTIAL", min_length=1, max_length=100)
+    size: int = Field(60, ge=8, le=200)
+    opacity: int = Field(20, ge=5, le=100)  # percent
+    angle: int = Field(45, ge=-90, le=90)
+    color: Literal["gray", "red", "blue"] = "gray"
+    pages: str = Field("", max_length=1000)  # "" = all
+
+
+class PageNumbersOptions(_Opts):
+    position: Literal[
+        "bottom-center", "bottom-right", "bottom-left", "top-center", "top-right", "top-left"
+    ] = "bottom-center"
+    format: Literal["n", "n_of_total", "page_n_of_total", "halaman_n_dari_total"] = "n"
+    start: int = Field(1, ge=0, le=100000)
+    skip_first: bool = False
+    size: int = Field(10, ge=6, le=36)
+    margin_mm: int = Field(12, ge=3, le=50)
+
+
+class OcrOptions(_Opts):
+    mode: Literal["skip", "redo"] = "skip"  # skip pages with text, or replace an old text layer
+    language: Literal["ind+eng", "ind", "eng"] = "ind+eng"
+    deskew: bool = False  # re-encodes straightened pages, so it is opt-in
+    max_pages: int = Field(300, ge=1, le=10000)  # set from policy by the worker, not the user
+
+    @model_validator(mode="after")
+    def _compatible(self) -> "OcrOptions":
+        if self.mode == "redo" and self.deskew:
+            raise ValueError("Straightening can't be combined with replacing existing text.")
+        return self

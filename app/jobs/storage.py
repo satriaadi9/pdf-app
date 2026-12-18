@@ -4,6 +4,7 @@ User file names never touch the disk; they live only in jobs.display_name.
 """
 
 import asyncio
+import json
 import re
 import shutil
 import unicodedata
@@ -27,7 +28,7 @@ EXTENSIONS = {
     "image/tiff": ".tiff",
     "image/gif": ".gif",
 }
-INPUT_NAME = re.compile(r"^\d{3}_")
+INPUT_STEM = re.compile(r"\d{3}")
 WRITE_BATCH = 1024 * 1024
 
 
@@ -84,16 +85,33 @@ async def write_stream(chunks: AsyncIterator[bytes], dest: Path, limit: int) -> 
     return written
 
 
-def input_name(index: int, filename: str, mime: str) -> str:
-    """000_<original stem>.<real ext>: index keeps upload order, stem names converted outputs."""
-    stem = Path(safe_name(filename, 80)).stem or "file"
-    return f"{index:03d}_{stem}{EXTENSIONS[mime]}"
+def input_name(index: int, mime: str) -> str:
+    """No user text in paths: engines and tracebacks print paths, and logs must not hold names."""
+    return f"{index:03d}{EXTENSIONS[mime]}"
 
 
-def archive_name(path: Path, prefix: str) -> str:
-    """Name inside a result ZIP: the original stem when the output kept it, else prefix-name."""
-    if INPUT_NAME.match(path.name):
-        return INPUT_NAME.sub("", path.name)
+def _names_file(job_id: uuid.UUID) -> Path:
+    return job_dir(job_id) / "names.json"
+
+
+def save_name(job_id: uuid.UUID, index: int, filename: str) -> None:
+    """Original names, in upload order, so results can be named after them. Deleted with the job."""
+    names = load_names(job_id)[:index]
+    names.append(safe_name(filename))
+    _names_file(job_id).write_text(json.dumps(names))
+
+
+def load_names(job_id: uuid.UUID) -> list[str]:
+    try:
+        return json.loads(_names_file(job_id).read_text())
+    except FileNotFoundError:
+        return []
+
+
+def archive_name(path: Path, prefix: str, names: list[str]) -> str:
+    """Name inside a result ZIP: an output named after its input (000.jpg) gets the original."""
+    if INPUT_STEM.fullmatch(path.stem) and int(path.stem) < len(names):
+        return f"{Path(names[int(path.stem)]).stem or 'file'}{path.suffix}"
     return f"{prefix}-{path.name}"
 
 

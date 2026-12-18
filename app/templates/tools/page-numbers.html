@@ -1,0 +1,25 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<label class="field">Position
+  <select name="opt.position" aria-label="Position">
+    <option value="bottom-center" selected>Bottom centre</option>
+    <option value="bottom-right">Bottom right</option>
+    <option value="bottom-left">Bottom left</option>
+    <option value="top-center">Top centre</option>
+    <option value="top-right">Top right</option>
+    <option value="top-left">Top left</option>
+  </select></label>
+<label class="field">Format
+  <select name="opt.format" aria-label="Format">
+    <option value="n" selected>1</option>
+    <option value="n_of_total">1 / 10</option>
+    <option value="page_n_of_total">Page 1 of 10</option>
+    <option value="halaman_n_dari_total">Halaman 1 dari 10</option>
+  </select></label>
+<label class="field">First number
+  <input type="number" name="opt.start" value="1" min="0" max="100000"></label>
+<label class="field">Font size
+  <input type="number" name="opt.size" value="10" min="6" max="36"></label>
+<label class="check"><input type="checkbox" name="opt.skip_first"><span>Don't number the first page (cover)</span></label>
+{% endblock %}
+{% block action %}Add page numbers{% endblock %}

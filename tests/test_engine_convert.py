@@ -126,10 +126,10 @@ def test_convert_formats(tmp_path: Path, out: Path, fmt: str, mime_loader: str) 
 
 
 def test_convert_resizes_long_edge_only_down(tmp_path: Path, out: Path) -> None:
-    big = photo(tmp_path / "000_big.png", 2000, 1000, fmt="png")
-    small = photo(tmp_path / "001_small.jpg", 300, 200)
+    big = photo(tmp_path / "000.png", 2000, 1000, fmt="png")
+    small = photo(tmp_path / "001.jpg", 300, 200)
     a, b = convert_images([big, small], ConvertImagesOptions(max_size=1000), out)
-    assert [a.name, b.name] == ["000_big.jpg", "001_small.jpg"]  # stem kept, format changed
+    assert [a.name, b.name] == ["000.jpg", "001.jpg"]  # stem kept, format changed
     assert pyvips.Image.new_from_file(str(a)).width == 1000
     assert pyvips.Image.new_from_file(str(b)).width == 300  # never upscaled
 

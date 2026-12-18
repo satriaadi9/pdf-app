@@ -97,3 +97,47 @@ def heic_photo(path: Path, w: int = 640, h: int = 480) -> Path:
     img = pyvips.Image.new_from_file(str(photo(path.with_suffix(".src.png"), w, h, fmt="png")))
     img.heifsave(str(path), compression="hevc", Q=60)
     return path
+
+
+def text_scan_pdf(path: Path, lines: tuple[str, ...], dpi: int = 300) -> Path:
+    """An image-only PDF of printed text (no text layer), like a scanned handout."""
+    src = path.with_suffix(".src.pdf")
+    c = canvas.Canvas(str(src), pagesize=(595, 842))
+    c.setFont("Helvetica", 22)
+    for i, line in enumerate(lines):
+        c.drawString(60, 760 - 40 * i, line)
+    c.save()
+    doc = pdfium.PdfDocument(src)
+    try:
+        img = doc[0].render(scale=dpi / 72, grayscale=True).to_pil()
+    finally:
+        doc.close()
+    buf = path.with_suffix(".png")
+    img.save(buf, dpi=(dpi, dpi))
+    path.write_bytes(img2pdf.convert(str(buf)))
+    return path
+
+
+def rotated_blank_pdf(path: Path, rotate: int) -> Path:
+    """One blank A6 page with /Rotate set, so any ink comes from the overlay."""
+    src = path.with_suffix(".src.pdf")
+    c = canvas.Canvas(str(src), pagesize=A6)
+    c.showPage()
+    c.save()
+    with pikepdf.open(src) as pdf:
+        pdf.pages[0].rotate(rotate, relative=False)
+        pdf.save(path)
+    return path
+
+
+def ink_box(path: Path, page: int = 0, scale: float = 0.5) -> tuple[float, float, float, float]:
+    """Bounding box of dark pixels as fractions (left, top, right, bottom) of the rendered page."""
+    doc = pdfium.PdfDocument(path)
+    try:
+        img = doc[page].render(scale=scale, grayscale=True).to_pil()
+    finally:
+        doc.close()
+    w, h = img.size
+    box = img.point(lambda v: 255 if v < 128 else 0).getbbox()
+    assert box, "page is blank"
+    return box[0] / w, box[1] / h, box[2] / w, box[3] / h

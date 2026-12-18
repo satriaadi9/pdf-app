@@ -1,19 +1,15 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: P4 extras (P3 conversions done 2026-12-18)
-Done: P0 stack · P1 auth/RBAC · P2 pipeline + compress/merge/organize/split · P2.1 target size + estimates,
-page-level merge · P3 images-to-pdf, pdf-to-images (heavy queue), convert-images (HEIC/WebP/AVIF/PNG/JPG).
+## Current phase: P5 hardening + go-live (P4 extras done 2026-12-18)
+Done: P0 stack · P1 auth/RBAC · P2 pipeline + compress/merge/organize/split · P2.1 target size, page-level
+merge · P3 image conversions · P4 protect/unlock, watermark, page numbers, OCR (live: 3-line scan in 2.1 s).
 
-P4 checklist:
-- [ ] engine/security.py: protect (pikepdf AES-256, owner/user pw, permissions) and unlock (needs the password)
-- [ ] engine/stamp.py: watermark (text, opacity, angle, size) and page numbers (position, format "{n} / {total}")
-      via a reportlab overlay + pikepdf add_overlay; vector only, so no quality loss
-- [ ] engine/ocr.py: OCRmyPDF ind+eng, --skip-text, heavy queue, refuse > policy.max_ocr_pages
-- [ ] passwords: send only in the options at POST /start, never store them in jobs.options and never log them
-- [ ] tests: protect→unlock round trip pixel-identical; OCR output has searchable text
-
-## Next phase
-P5 hardening + go-live: rate limits, egress test, Postgres backup (metadata), prod OAuth, DNS, README runbook
+P5 checklist:
+- [ ] rate limits (login, POST /jobs per user) · request timeouts · check container CPU/memory caps under load
+- [ ] egress test in CI-like script: workers can't reach the internet, web only Google
+- [ ] Postgres backup of metadata (pg_dump cron, retention) · restore drill
+- [ ] prod: Google OAuth client + redirect URI, DNS + SITE_ADDRESS/PUBLIC_URL, APP_ENV=prod checks
+- [ ] README runbook: install, update, backup/restore, rotate secrets, change superadmin, logs
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
@@ -26,9 +22,12 @@ P5 hardening + go-live: rate limits, egress test, Postgres backup (metadata), pr
 - 2026-12-18 Level sizes aren't monotonic (gs AutoFilter); always pick the best level that fits, never assume order
 - 2026-12-18 Organize forbids duplicate pages (pikepdf foreign-page copy); deleted pages are omitted from the spec
 - 2026-12-18 httpx2; no Alpine; CSP allows 'wasm-unsafe-eval' (pdf.js JPX/JBIG2 decoders)
-- 2026-12-18 Inputs are stored as in/NNN_<original stem>.<real ext>; outputs that keep the stem get the original
-  name back inside ZIPs (duplicates get -N). Images→PDF passes JPEG/PNG/TIFF/GIF to img2pdf untouched; HEIC/WebP/AVIF
+- 2026-12-18 Inputs are in/NNN.<real ext> with original names in names.json (paths reach tracebacks/ocrmypdf
+  logs); outputs named NNN.* get the original name back inside ZIPs (duplicates get -N). Images→PDF passes JPEG/PNG/TIFF/GIF to img2pdf untouched; HEIC/WebP/AVIF
   → JPEG Q95, alpha → flattened PNG. convert-images drops EXIF/GPS unless asked (keeps the ICC profile)
+- 2026-12-18 Protect: AES-256 (R6), random owner password; Unlock removes everything given the open password
+- 2026-12-18 OCR: --skip-text default, output_type=pdf (no PDF/A gs rewrite), optimize=1, rotate_pages on,
+  deskew opt-in. max_pages comes from policy via Tool.policy_options, overriding the client
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
 
 ## Open questions
@@ -43,6 +42,7 @@ P5 hardening + go-live: rate limits, egress test, Postgres backup (metadata), pr
 - htmx config is in a meta tag in base.html: 422 swaps, other errors show a toast. JS fetch errors are JSON {detail}.
 - img2pdf assumes 96 dpi when an image has no dpi tag (phone photos in "fit" mode come out at 96 dpi page size).
 - libvips has no BMP loader without ImageMagick, so BMP isn't accepted. The HEVC encoder (x265) is in the dev image only.
+- pikepdf add_overlay already undoes /Rotate: draw overlays at the page's visual size, no own transform.
 - Option elements: radios/selects with data-number send numbers; checkboxes send booleans; disabled fieldsets are skipped.
 - Debian 13: libvips42t64, libmagic1t64 (now in the base image for web too).
 - The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote. Dev machine is arm64.

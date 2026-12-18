@@ -1,0 +1,27 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<label class="field">Text
+  <input type="text" name="opt.text" value="CONFIDENTIAL" maxlength="100" required></label>
+<fieldset class="choices">
+  <legend>Colour</legend>
+  <label class="choice"><input type="radio" name="opt.color" value="gray" checked><span>Grey</span></label>
+  <label class="choice"><input type="radio" name="opt.color" value="red"><span>Red</span></label>
+  <label class="choice"><input type="radio" name="opt.color" value="blue"><span>Blue</span></label>
+</fieldset>
+<label class="field">Opacity
+  <span class="row"><input type="range" name="opt.opacity" id="opacity" min="5" max="100" value="20" aria-label="Opacity">
+  <output id="opacity-value" for="opacity">20%</output></span></label>
+<label class="field">Size
+  <span class="row"><input type="range" name="opt.size" id="size" min="8" max="200" value="60" aria-label="Font size">
+  <output id="size-value" for="size">60 pt</output></span>
+  <span class="muted small">Long text is shrunk to fit the page.</span></label>
+<fieldset class="choices">
+  <legend>Angle</legend>
+  <label class="choice"><input type="radio" name="opt.angle" value="45" data-number checked><span>Diagonal</span></label>
+  <label class="choice"><input type="radio" name="opt.angle" value="0" data-number><span>Horizontal</span></label>
+</fieldset>
+<label class="field">Pages
+  <input type="text" name="opt.pages" placeholder="All, or e.g. 1-3, 5" maxlength="1000" aria-label="Pages to watermark"></label>
+{% endblock %}
+{% block action %}Add watermark{% endblock %}
+{% block scripts %}<script src="/static/js/stamp.js" defer></script>{% endblock %}

@@ -1,5 +1,7 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import PurePath
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -8,13 +10,20 @@ from app.engine.options import (
     ConvertImagesOptions,
     ImagesToPdfOptions,
     MergeOptions,
+    OcrOptions,
     OrganizeOptions,
+    PageNumbersOptions,
     PdfToImagesOptions,
+    ProtectOptions,
     SplitOptions,
+    UnlockOptions,
+    WatermarkOptions,
 )
+from app.policy import Policy
 from app.queues import FAST, HEAVY
 
 PDF = frozenset({"application/pdf"})
+PASSWORD = frozenset({"password"})
 IMAGES = frozenset({"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
                     "image/avif", "image/tiff", "image/gif"})  # fmt: skip
 IMAGE_EXTS = ".jpg,.jpeg,.png,.webp,.heic,.heif,.avif,.tif,.tiff,.gif"
@@ -33,6 +42,10 @@ class Tool:
     timeout: int  # seconds, enforced by killing the engine process
     suffix: str  # appended to the download name
     analyzer: str | None = None  # engine analyzer for a pre-start estimate
+    # Sent only with POST /start, kept in Redis until the worker takes them, never in Postgres.
+    secret_fields: frozenset[str] = frozenset()
+    # Options the worker sets from the admin policy, overriding whatever the client sent.
+    policy_options: Callable[[Policy], dict[str, Any]] | None = None
 
     @property
     def takes_images(self) -> bool:
@@ -68,6 +81,17 @@ TOOLS: dict[str, Tool] = {
              HEAVY, PDF, 1, 1, PdfToImagesOptions, 300, "pages"),
         Tool("convert-images", "Convert images", "Change image format or size, e.g. HEIC to JPG.",
              FAST, IMAGES, 1, None, ConvertImagesOptions, 180, "converted"),
+        Tool("protect", "Protect PDF", "Add a password, and optionally block printing or copying.",
+             FAST, PDF, 1, 1, ProtectOptions, 120, "protected", secret_fields=PASSWORD),
+        Tool("unlock", "Unlock PDF", "Remove the password from a PDF you can open.",
+             FAST, PDF, 1, 1, UnlockOptions, 120, "unlocked", secret_fields=PASSWORD),
+        Tool("watermark", "Watermark", "Stamp text such as DRAFT or CONFIDENTIAL across pages.",
+             FAST, PDF, 1, 1, WatermarkOptions, 120, "watermarked"),
+        Tool("page-numbers", "Page numbers", "Add page numbers to every page.",
+             FAST, PDF, 1, 1, PageNumbersOptions, 120, "numbered"),
+        Tool("ocr", "Make searchable (OCR)", "Recognise text in scans so it can be searched.",
+             HEAVY, PDF, 1, 1, OcrOptions, 900, "ocr",
+             policy_options=lambda p: {"max_pages": p.max_ocr_pages}),
     ]
 }  # fmt: skip
 

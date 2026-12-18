@@ -1,0 +1,18 @@
+{% extends "tools/_base.html" %}
+{% block form_attrs %}data-secret="true"{% endblock %}
+{% block options %}
+<label class="field">Password to open the PDF
+  <input type="password" name="opt.password" id="password" minlength="4" maxlength="128" autocomplete="new-password" required></label>
+<label class="field">Type it again
+  <input type="password" id="password-again" maxlength="128" autocomplete="new-password" required></label>
+<p id="password-mismatch" class="muted small" hidden>The passwords don't match.</p>
+<fieldset class="choices">
+  <legend>Allow people who open it to</legend>
+  <label class="check"><input type="checkbox" name="opt.allow_print" checked><span>Print</span></label>
+  <label class="check"><input type="checkbox" name="opt.allow_copy" checked><span>Copy text and images</span></label>
+  <label class="check"><input type="checkbox" name="opt.allow_edit" checked><span>Edit, comment and fill forms</span></label>
+</fieldset>
+<p class="muted small">Encrypted with AES-256. Keep the password safe: nobody, including the server admins, can recover it. The password is used once and never stored.</p>
+{% endblock %}
+{% block action %}Protect{% endblock %}
+{% block scripts %}<script src="/static/js/password.js" defer></script>{% endblock %}

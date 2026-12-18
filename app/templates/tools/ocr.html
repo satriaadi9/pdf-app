@@ -1,0 +1,18 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<fieldset class="choices">
+  <legend>Language</legend>
+  <label class="choice"><input type="radio" name="opt.language" value="ind+eng" checked><span>Indonesian and English</span></label>
+  <label class="choice"><input type="radio" name="opt.language" value="ind"><span>Indonesian</span></label>
+  <label class="choice"><input type="radio" name="opt.language" value="eng"><span>English</span></label>
+</fieldset>
+<fieldset class="choices">
+  <legend>Pages that already have text</legend>
+  <label class="choice"><input type="radio" name="opt.mode" value="skip" checked><span>Leave them as they are</span></label>
+  <label class="choice"><input type="radio" name="opt.mode" value="redo"><span>Replace their text
+    <br><span class="muted small">For scans with an old, poor text layer.</span></span></label>
+</fieldset>
+<label class="check"><input type="checkbox" name="opt.deskew"><span>Straighten tilted scans (re-saves those pages' images)</span></label>
+<p class="muted small">The pages look the same; an invisible text layer is added. Takes about 2–5 seconds per page, up to {{ policy.max_ocr_pages }} pages.</p>
+{% endblock %}
+{% block action %}Make searchable{% endblock %}

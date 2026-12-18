@@ -17,10 +17,11 @@ from arq import ArqRedis
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.jobs import storage
+from app.jobs import storage, vault
 from app.jobs.service import enqueue
 from app.jobs.tools import TOOLS, TOOLS_BY_QUEUE, result_name
 from app.models import Job, JobStatus
+from app.policy import load_policy
 
 log = logging.getLogger(__name__)
 GENERIC_ERROR = "Something went wrong while processing this file. Try again, or try another file."
@@ -69,10 +70,11 @@ def finalize(job_id: uuid.UUID, outputs: list[Path], name: str, suffix: str) -> 
         outputs[0].replace(dest)
         return dest
     prefix = PurePath(name).stem.removesuffix(f"-{suffix}")
+    names = storage.load_names(job_id)
     used: set[str] = set()
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_STORED) as zf:  # outputs are already compressed
         for i, p in enumerate(outputs):
-            arcname = storage.archive_name(p, prefix)
+            arcname = storage.archive_name(p, prefix, names)
             if arcname in used:  # two uploads with the same name
                 arcname = f"{PurePath(arcname).stem}-{i + 1}{p.suffix}"
             used.add(arcname)
@@ -85,20 +87,31 @@ async def run_job(ctx: dict, job_id: str) -> str:
     jid = uuid.UUID(job_id)
     async with SessionLocal() as session:
         job = await session.get(Job, jid, with_for_update=True)
+        tool_def = TOOLS[job.tool] if job else None
+        secrets = None
+        if tool_def and tool_def.secret_fields:  # taken on every path, so it never lingers
+            secrets = await vault.take(ctx["redis"], jid)
         if job is None or job.purged_at or job.status != JobStatus.QUEUED:
             return "skipped"
         job.status = JobStatus.RUNNING
         job.started_at = datetime.now(UTC)
-        tool, options = job.tool, job.options
+        tool, options = job.tool, dict(job.options)
+        if tool_def.policy_options:
+            options |= tool_def.policy_options(await load_policy(session))
         await session.commit()
 
     t0 = time.monotonic()
     out = storage.out_dir(jid)
-    try:
-        inputs = storage.input_files(jid)
-        result = await run_engine(tool, inputs, options, out, TOOLS[tool].timeout)
-    except FileNotFoundError:
-        result = EngineResult([], "The uploaded files are gone.")
+    if tool_def.secret_fields and secrets is None:
+        result = EngineResult([], "The password expired before the job ran. Start again.")
+    else:
+        try:
+            inputs = storage.input_files(jid)
+            result = await run_engine(
+                tool, inputs, options | (secrets or {}), out, tool_def.timeout
+            )
+        except FileNotFoundError:
+            result = EngineResult([], "The uploaded files are gone.")
 
     async with SessionLocal() as session:
         job = await session.get(Job, jid, with_for_update=True)
