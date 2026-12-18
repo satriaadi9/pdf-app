@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="tabs">
+  <a href="/admin/users" {% if active == "users" %}aria-current="page"{% endif %}>Users</a>
+  {% if can(user, Perm.AUDIT_VIEW) %}<a href="/admin/audit" {% if active == "audit" %}aria-current="page"{% endif %}>Audit log</a>{% endif %}
+  {% if can(user, Perm.SETTINGS_EDIT) %}<a href="/admin/settings" {% if active == "settings" %}aria-current="page"{% endif %}>Settings</a>{% endif %}
+</nav>
+{% block admin %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "admin/_layout.html" %}
+{% set active = "audit" %}
+{% block title %}Audit log · Admin{% endblock %}
+{% block admin %}
+<h1>Audit log</h1>
+<table class="table">
+  <thead><tr><th>Time</th><th>By</th><th>Action</th><th>Account</th><th>Details</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="nowrap">{{ r.created_at | local }}</td>
+      <td>{{ r.actor }}</td>
+      <td><code>{{ r.action }}</code></td>
+      <td>{{ r.target }}</td>
+      <td class="small">
+        {% if r.action == "settings.update" %}
+          {% for k, v in r.detail.changes.items() %}{{ k }}: {{ v[0] }} → {{ v[1] }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+        {% elif r.action == "user.role" %}{{ r.detail.from }} → {{ r.detail.to }}
+        {% elif r.action == "user.block" %}{{ r.detail.reason }}
+        {% elif r.action == "user.unblock" %}was: {{ r.detail.previous_reason }}
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">Nothing recorded yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="row pager">
+  {% if offset > 0 %}<a class="btn" href="?offset={{ [offset - page_size, 0]|max }}">Newer</a>{% endif %}
+  {% if has_next %}<a class="btn" href="?offset={{ offset + page_size }}">Older</a>{% endif %}
+</div>
+{% endblock %}

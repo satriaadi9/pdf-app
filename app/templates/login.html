@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sign in · UC PDF Tools{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Sign in</h1>
+  <p>Compress, convert and merge PDFs and images. Your files stay on the university server and are deleted automatically.</p>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <a class="btn primary block" href="/auth/login">Sign in with Google</a>
+  <p class="muted small">Use your @ciputra.ac.id or @student.ciputra.ac.id account.</p>
+</section>
+{% endblock %}

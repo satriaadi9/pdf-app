@@ -10,6 +10,9 @@ BASE = {
     "superadmin_email": "superadmin@ciputra.ac.id",
     "allowed_domains": "ciputra.ac.id,student.ciputra.ac.id",
     "app_env": "prod",
+    "google_client_id": "id",
+    "google_client_secret": "secret",
+    "public_url": "https://pdf.ciputra.ac.id/",
 }
 
 
@@ -42,3 +45,17 @@ def test_short_secret_rejected_in_prod_only() -> None:
     with pytest.raises(ValidationError, match="SESSION_SECRET"):
         make(session_secret="short")
     assert make(session_secret="short", app_env="dev").is_dev
+
+
+def test_prod_requires_google_credentials_and_https() -> None:
+    with pytest.raises(ValidationError, match="GOOGLE_CLIENT_ID"):
+        make(google_client_id="")
+    with pytest.raises(ValidationError, match="https"):
+        make(public_url="http://pdf.ciputra.ac.id")
+
+
+def test_redirect_uri_and_hd_hint() -> None:
+    s = make()
+    assert s.redirect_uri == "https://pdf.ciputra.ac.id/auth/callback"
+    assert s.hd_hint == "*"
+    assert make(allowed_domains="ciputra.ac.id").hd_hint == "ciputra.ac.id"

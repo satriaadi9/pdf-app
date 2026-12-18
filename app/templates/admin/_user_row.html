@@ -1,0 +1,39 @@
+<tr id="user-{{ u.id }}">
+  <td>
+    <div>{{ u.email }}</div>
+    {% if u.name %}<div class="muted small">{{ u.name }}</div>{% endif %}
+  </td>
+  <td><span class="tag role-{{ u.role }}">{{ u.role }}</span></td>
+  <td>
+    {% if u.is_blocked %}
+      <span class="tag blocked">blocked</span>
+      <div class="muted small">{{ u.blocked_reason }}</div>
+    {% else %}active{% endif %}
+  </td>
+  <td>{{ u.last_login_at | local }}</td>
+  <td class="actions">
+    {% if can_change_role(user, u) %}
+      {% if u.role == "admin" %}
+      <button class="btn" hx-post="/admin/users/{{ u.id }}/role" hx-vals='{"role": "user"}'
+              hx-target="closest tr" hx-swap="outerHTML" hx-confirm="Remove admin rights from {{ u.email }}?">Remove admin</button>
+      {% else %}
+      <button class="btn" hx-post="/admin/users/{{ u.id }}/role" hx-vals='{"role": "admin"}'
+              hx-target="closest tr" hx-swap="outerHTML" hx-confirm="Make {{ u.email }} an admin?">Make admin</button>
+      {% endif %}
+    {% endif %}
+    {% if can_block(user, u) %}
+      {% if u.is_blocked %}
+      <button class="btn" hx-post="/admin/users/{{ u.id }}/unblock"
+              hx-target="closest tr" hx-swap="outerHTML" hx-confirm="Unblock {{ u.email }}?">Unblock</button>
+      {% else %}
+      <details class="inline">
+        <summary class="btn danger-outline">Block</summary>
+        <form class="row" hx-post="/admin/users/{{ u.id }}/block" hx-target="closest tr" hx-swap="outerHTML">
+          <input name="reason" required maxlength="500" placeholder="Reason (shown to admins)" aria-label="Reason">
+          <button class="btn danger">Block</button>
+        </form>
+      </details>
+      {% endif %}
+    {% endif %}
+  </td>
+</tr>

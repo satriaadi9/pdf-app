@@ -21,8 +21,10 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 - `app/auth/`: `google.py` (OIDC, domain gate), `deps.py` (`current_user`, `require_perm`), `rbac.py` (Role, Perm, matrix)
 - `app/jobs/`: upload, enqueue, status, download, purge · `app/admin/`: users, settings, audit
 - `app/worker.py`: arq `FastWorker`/`HeavyWorker` (queue names in `app/queues.py`) · `app/cli.py`: ops commands
-- `app/config.py`: `get_settings()` · `app/db.py`: engine, `get_session` · `app/models.py`: `Base`
-- `app/templates/`, `app/static/vendor/` (vendored JS only)
+- `app/config.py`: `get_settings()` · `app/db.py`: engine, `get_session` · `app/models.py`: all tables
+- `app/policy.py`: superadmin-editable limits (`load_policy`) · `app/security.py`: CSRF + CSP middleware
+- `app/templating.py`: `templates` with `user`/`csrf_token` injected · `app/static/js/app.js` sets the CSRF header for htmx
+- `tests/conftest.py`: `login(client, mock_google, email)` signs in via the real callback with mocked Google claims
 - `tests/`: fixtures are generated in `conftest.py`; no binary fixtures committed
 
 ## Hard rules
@@ -37,7 +39,9 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 9. Compress never returns a file larger than its input; if the result is not smaller, return the original. Ghostscript always runs with `-dSAFER`, and every subprocess has a timeout.
 10. Every engine function has a test. Lossless paths are checked to be pixel-identical with pypdfium2.
 11. Workers sit on the `internal` network only (no egress). Do not add network calls to workers.
-12. Validate uploads with libmagic, never by extension. Size and count limits come from the `settings` table.
+12. Validate uploads with libmagic, never by extension. Size and count limits come from `load_policy()`.
+13. No inline `<script>`, `<style>`, `style=` or `hx-on`: the CSP forbids them. Put JS in `static/js/`.
+14. Mutations are POST through htmx so the CSRF header gets sent. Plain `<form method=post>` will get a 403.
 
 ## Style
 - Type hints everywhere, small functions, no speculative abstractions, no comments restating code.

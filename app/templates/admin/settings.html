@@ -1,0 +1,21 @@
+{% extends "admin/_layout.html" %}
+{% set active = "settings" %}
+{% block title %}Settings · Admin{% endblock %}
+{% block admin %}
+<section id="settings">
+  <h1>Settings</h1>
+  {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <form class="card form-grid" hx-post="/admin/settings" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
+    {% for key, label, unit, lo, hi in fields %}
+    <label for="{{ key }}">{{ label }}</label>
+    <div class="row">
+      <input id="{{ key }}" name="{{ key }}" type="number" required value="{{ policy[key] }}" min="{{ lo }}" max="{{ hi }}">
+      <span class="muted">{{ unit }}</span>
+    </div>
+    {% endfor %}
+    <div></div>
+    <div><button class="btn primary">Save</button></div>
+  </form>
+</section>
+{% endblock %}

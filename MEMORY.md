@@ -1,42 +1,44 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: P1 Auth + RBAC (next)
-P0 done 2026-12-18: stack up, /healthz 200, both queues answer ping, 18 tests pass, lint clean,
-workers have no egress, read-only rootfs, uid 10001.
+## Current phase: P2 (P1 done 2026-12-18, real Google login confirmed)
+P1 delivered: Google OIDC (Authlib) + domain gate, superadmin bootstrap, block/unblock, promote/demote,
+audit log, settings page (Policy), CSRF header middleware, CSP/security headers, admin UI.
+81 tests pass (mocked Google claims through the real callback), lint clean. /auth/login → Google verified.
 
-P1 checklist:
-- [ ] models: users (role, status), audit_log, settings + first migration
-- [ ] auth/google.py: Authlib OIDC, login gate (rules 6–7 in CLAUDE.md), first-login provisioning
-- [ ] session middleware (signed cookie, 12 h), per-request user reload, CSRF header
-- [ ] auth/rbac.py Perm matrix + `require_perm`; admin users page (block/unblock, promote/demote)
-- [ ] base template + vendored htmx/alpine-csp; login page
-- [ ] tests for every RBAC rule in docs/PLAN.md §3
+P2 checklist (jobs + core PDF):
+- [ ] jobs model + migration; storage paths under DATA_DIR/{job_id}/{in,out}
+- [ ] upload (stream to disk, libmagic, Policy limits), enqueue fast/heavy, status poll, download, delete
+- [ ] purge cron (expired → rm, purged_at, null display_name) + orphan sweep + startup sweep
+- [ ] re-enqueue `queued` jobs on worker startup (Redis has no persistence)
+- [ ] blocking a user cancels their jobs and purges their files (hook into admin.service.block_user)
+- [ ] engine: compress (lossless/high/small), merge, organize (reorder/rotate/delete), split
+- [ ] organize UI: vendored pdf.js + SortableJS (thumbnails rendered in the browser)
+- [ ] usage stats on admin users page (job counts, bytes saved)
+- [ ] tests: engine (pixel-identical lossless, never bigger), user A gets 404 on B's job, purge
 
 ## Next phases
-P2 jobs+compress/merge/organize/split+purge → P3 conversions → P4 protect/stamp/OCR → P5 hardening+go-live
+P3 conversions → P4 protect/stamp/OCR → P5 hardening + go-live
 
 ## Decisions
-- 2026-12-18 Superadmin superadmin@ciputra.ac.id (`SUPERADMIN_EMAIL`)
-- 2026-12-18 `ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id` (exact match per domain)
-- 2026-12-18 Retention 60 min default; hosting is a campus server with a public domain behind Caddy
+- 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
+- 2026-12-18 Retention 60 min default; campus server, public domain, Caddy
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
-- 2026-12-18 Redis runs without persistence (privacy). Jobs stuck in `queued` after a restart get re-enqueued from the DB in P2
-- 2026-12-18 The migrate service runs `alembic upgrade head` before web and the workers start
+- 2026-12-18 Redis without persistence; the migrate service runs before web
+- 2026-12-18 Sessions: signed cookie {uid, csrf}, user reloaded every request; 12 h max age
+- 2026-12-18 Only one superadmin, enforced by a partial unique index (uq_users_single_superadmin)
+- 2026-12-18 Admins can block plain users only. The superadmin can block anyone but self and assigns user/admin roles
+- 2026-12-18 httpx2 instead of httpx (Authlib and Starlette deprecate httpx)
+- 2026-12-18 No Alpine yet; add the CSP build only when a page needs it
 
 ## Open questions
-- App domain name (Caddyfile `SITE_ADDRESS` + OAuth redirect URI)
-- Will UC IT allow an "Internal" OAuth consent screen? Is student.ciputra.ac.id in the same Workspace org?
+- App domain (SITE_ADDRESS, PUBLIC_URL, plus the redirect URI in Google Console)
+- Will UC IT allow an "Internal" consent screen? Is student.ciputra.ac.id in the same Workspace org?
 - Server specs (CPU/RAM/disk, arch)
 
 ## Gotchas
-- The `hd` claim may hold the primary Workspace domain for students on a secondary domain. Check `hd` and the
-  email domain against ALLOWED_DOMAINS separately; don't require them to be equal. Send the auth hint as
-  `hd=*` because there are 2 domains.
-- Debian 13 package names: libvips42t64, libmagic1t64. HEIC needs libheif-plugin-libde265; AVIF
-  needs aomdec/aomenc (all in the worker image, covered by tests/test_toolchain.py).
-- Caddy log filter: `request>uri query` needs a param name, so the query is stripped with `regexp`.
-- arq WorkerSettings `functions` must be a tuple (ruff RUF012).
-- Starlette warns that httpx is deprecated in TestClient (wants httpx2). Harmless for now.
-- The repo is in OneDrive: the venv lives at /opt/venv inside images, never in the repo. `.git` in OneDrive can
-  corrupt if two machines edit at once, so push to a remote and don't rely on the sync.
-- Dev machine is arm64; build on the server (or buildx --platform linux/amd64) for x86_64.
+- `hd` can be the primary domain for secondary-domain accounts, so check `hd` and the email domain against the list separately.
+- Tests use the `app_test` DB (dropped and recreated each run), never `app`. Tables are truncated after each test.
+- htmx config is in a meta tag in base.html: 422 responses swap (form errors), other 4xx/5xx show a toast.
+- Debian 13 names: libvips42t64, libmagic1t64. HEIC/AVIF need the libheif plugins (tests/test_toolchain.py).
+- The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote; don't trust OneDrive with `.git`.
+- Dev machine is arm64; build on the server for x86_64.
