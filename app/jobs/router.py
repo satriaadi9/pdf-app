@@ -15,7 +15,14 @@ from app.templating import templates
 
 router = APIRouter(include_in_schema=False)
 ToolUser = Annotated[User, Depends(require_perm(Perm.USE_TOOLS))]
-MEDIA_TYPES = {".pdf": "application/pdf", ".zip": "application/zip"}
+MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".zip": "application/zip",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+}
 
 
 @router.get("/")

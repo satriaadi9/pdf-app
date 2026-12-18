@@ -14,9 +14,17 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.engine import compress, organize
+from app.engine import compress, convert, organize
 from app.engine.errors import EngineError
-from app.engine.options import CompressOptions, MergeOptions, OrganizeOptions, SplitOptions
+from app.engine.options import (
+    CompressOptions,
+    ConvertImagesOptions,
+    ImagesToPdfOptions,
+    MergeOptions,
+    OrganizeOptions,
+    PdfToImagesOptions,
+    SplitOptions,
+)
 
 Fn = Callable[[list[Path], Any, Path], list[Path]]
 
@@ -25,6 +33,9 @@ TOOLS: dict[str, tuple[Fn, type[BaseModel]]] = {
     "merge": (organize.merge, MergeOptions),
     "organize": (organize.organize, OrganizeOptions),
     "split": (organize.split, SplitOptions),
+    "images-to-pdf": (convert.images_to_pdf, ImagesToPdfOptions),
+    "pdf-to-images": (convert.pdf_to_images, PdfToImagesOptions),
+    "convert-images": (convert.convert_images, ConvertImagesOptions),
 }
 
 

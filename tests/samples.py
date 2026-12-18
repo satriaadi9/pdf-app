@@ -65,3 +65,35 @@ def render_hashes(path: Path, scale: float = 1.0) -> list[str]:
 def rotations(path: Path) -> list[int]:
     with pikepdf.open(path) as pdf:
         return [int(p.obj.get("/Rotate", 0)) for p in pdf.pages]
+
+
+def photo(path: Path, w: int = 800, h: int = 600, fmt: str = "jpeg", alpha: bool = False) -> Path:
+    """A smooth colour gradient (compresses like a photo), saved in `fmt`."""
+    x = pyvips.Image.xyz(w, h)
+    r = (x[0] * 255 / w).cast("uchar")
+    g = (x[1] * 255 / h).cast("uchar")
+    b = ((x[0] + x[1]) * 255 / (w + h)).cast("uchar")
+    img = r.bandjoin([g, b]).copy(interpretation="srgb")
+    if alpha:
+        img = img.bandjoin(128)
+    kw = {"jpeg": {"Q": 90}, "png": {}, "webp": {"Q": 80}, "avif": {"Q": 60, "compression": "av1"}}
+    img.write_to_file(str(path), **kw[fmt])
+    return path
+
+
+def jpeg_with_gps(path: Path) -> Path:
+    from PIL import Image
+
+    img = Image.new("RGB", (64, 48), (200, 120, 40))
+    exif = Image.Exif()
+    exif[0x010F] = "PhoneMaker"  # Make
+    exif[0x8825] = {1: "S", 2: (7.0, 17.0, 0.0), 3: "E", 4: (112.0, 37.0, 0.0)}  # GPS IFD
+    img.save(path, "JPEG", exif=exif)
+    return path
+
+
+def heic_photo(path: Path, w: int = 640, h: int = 480) -> Path:
+    """iPhone-style HEIC. Needs the x265 encoder, installed in the dev image only."""
+    img = pyvips.Image.new_from_file(str(photo(path.with_suffix(".src.png"), w, h, fmt="png")))
+    img.heifsave(str(path), compression="hevc", Q=60)
+    return path

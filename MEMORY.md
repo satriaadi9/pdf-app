@@ -1,19 +1,19 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: P3 conversions (P2.1 done 2026-12-18: target size + estimates, page-level merge)
-P2 delivered: job pipeline (streamed raw-body uploads, libmagic, Policy limits, quotas), fast/heavy queues,
-engine subprocess with kill-on-timeout, purge cron + orphan sweep + startup recovery, block purges files,
-tools compress (3 modes) / merge / organize (pdf.js thumbnails + SortableJS) / split, admin usage column.
-P2.1: compress LEVELS 1–6 + target mode; estimate = real gs runs on a 2-page sample (live: high 4.47 vs\n4.4 MB actual, small 2.79 vs 2.8; 2.1 s for 39 MB). Merge takes per-page specs across files (pages.js).
+## Current phase: P4 extras (P3 conversions done 2026-12-18)
+Done: P0 stack · P1 auth/RBAC · P2 pipeline + compress/merge/organize/split · P2.1 target size + estimates,
+page-level merge · P3 images-to-pdf, pdf-to-images (heavy queue), convert-images (HEIC/WebP/AVIF/PNG/JPG).
 
-P3 checklist (conversions):
-- [ ] engine/convert.py: images→PDF (img2pdf; page size + margin; HEIC/WebP via pyvips first)
-- [ ] PDF→images (pypdfium2, PNG/JPG/WebP, 150/300 dpi, ZIP); image convert/compress (pyvips)
-- [ ] tools.py entries + accepts image mimes; storage.EXTENSIONS for image types; upload.js accept list per tool
-- [ ] tests: JPEG bytes embedded unchanged by img2pdf, HEIC decode, dpi of rendered pages
+P4 checklist:
+- [ ] engine/security.py: protect (pikepdf AES-256, owner/user pw, permissions) and unlock (needs the password)
+- [ ] engine/stamp.py: watermark (text, opacity, angle, size) and page numbers (position, format "{n} / {total}")
+      via a reportlab overlay + pikepdf add_overlay; vector only, so no quality loss
+- [ ] engine/ocr.py: OCRmyPDF ind+eng, --skip-text, heavy queue, refuse > policy.max_ocr_pages
+- [ ] passwords: send only in the options at POST /start, never store them in jobs.options and never log them
+- [ ] tests: protect→unlock round trip pixel-identical; OCR output has searchable text
 
-## Next phases
-P4 protect/unlock, watermark/page numbers, OCR (heavy queue, max_ocr_pages) → P5 hardening + go-live
+## Next phase
+P5 hardening + go-live: rate limits, egress test, Postgres backup (metadata), prod OAuth, DNS, README runbook
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
@@ -26,6 +26,9 @@ P4 protect/unlock, watermark/page numbers, OCR (heavy queue, max_ocr_pages) → 
 - 2026-12-18 Level sizes aren't monotonic (gs AutoFilter); always pick the best level that fits, never assume order
 - 2026-12-18 Organize forbids duplicate pages (pikepdf foreign-page copy); deleted pages are omitted from the spec
 - 2026-12-18 httpx2; no Alpine; CSP allows 'wasm-unsafe-eval' (pdf.js JPX/JBIG2 decoders)
+- 2026-12-18 Inputs are stored as in/NNN_<original stem>.<real ext>; outputs that keep the stem get the original
+  name back inside ZIPs (duplicates get -N). Images→PDF passes JPEG/PNG/TIFF/GIF to img2pdf untouched; HEIC/WebP/AVIF
+  → JPEG Q95, alpha → flattened PNG. convert-images drops EXIF/GPS unless asked (keeps the ICC profile)
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
 
 ## Open questions
@@ -38,5 +41,8 @@ P4 protect/unlock, watermark/page numbers, OCR (heavy queue, max_ocr_pages) → 
 - Random-noise test scans are a worst case for JPEG; real scans gain mostly from 600→300 dpi downsampling.
 - pytest monkeypatch can't patch Starlette `app.state` (attrs not in __dict__); use tests.conftest.app_redis
 - htmx config is in a meta tag in base.html: 422 swaps, other errors show a toast. JS fetch errors are JSON {detail}.
+- img2pdf assumes 96 dpi when an image has no dpi tag (phone photos in "fit" mode come out at 96 dpi page size).
+- libvips has no BMP loader without ImageMagick, so BMP isn't accepted. The HEVC encoder (x265) is in the dev image only.
+- Option elements: radios/selects with data-number send numbers; checkboxes send booleans; disabled fieldsets are skipped.
 - Debian 13: libvips42t64, libmagic1t64 (now in the base image for web too).
 - The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote. Dev machine is arm64.

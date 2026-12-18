@@ -1,0 +1,33 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<fieldset class="choices">
+  <legend>Convert to</legend>
+  <label class="choice"><input type="radio" name="opt.format" value="jpeg" checked><span>JPG
+    <br><span class="muted small">Opens everywhere. Use this for HEIC photos from an iPhone.</span></span></label>
+  <label class="choice"><input type="radio" name="opt.format" value="png"><span>PNG
+    <br><span class="muted small">Lossless. Large for photos.</span></span></label>
+  <label class="choice"><input type="radio" name="opt.format" value="webp"><span>WebP
+    <br><span class="muted small">Smaller than JPG at the same quality.</span></span></label>
+  <label class="choice"><input type="radio" name="opt.format" value="avif"><span>AVIF
+    <br><span class="muted small">Smallest. Newer apps only.</span></span></label>
+</fieldset>
+<label class="field" id="quality-field">Quality
+  <span class="row"><input type="range" name="opt.quality" id="quality" min="30" max="100" step="1" value="85" aria-label="Quality">
+  <output id="quality-value" for="quality">85</output></span>
+  <span class="muted small">85 looks the same as the original for most photos.</span></label>
+<label class="field">Longest side
+  <select name="opt.max_size" data-number aria-label="Longest side">
+    <option value="0" selected>Keep original size</option>
+    <option value="3840">3840 px (4K)</option>
+    <option value="2560">2560 px</option>
+    <option value="1920">1920 px (Full HD)</option>
+    <option value="1280">1280 px</option>
+    <option value="800">800 px</option>
+  </select>
+  <span class="muted small">Images are never enlarged.</span></label>
+<label class="check"><input type="checkbox" name="opt.keep_metadata">
+  <span>Keep camera details and location (EXIF/GPS)</span></label>
+{% endblock %}
+{% block action %}Convert{% endblock %}
+{% block vendor %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/convert.js" defer></script>{% endblock %}

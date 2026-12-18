@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% set max_files = [tool.max_files or policy.max_files_per_job, policy.max_files_per_job] | min %}
+{% set noun = "image" if tool.takes_images else "PDF" %}
 {% block title %}{{ tool.title }} · UC PDF Tools{% endblock %}
 {% block content %}
 <p class="crumb"><a href="/">Tools</a></p>
@@ -8,12 +9,13 @@
 
 <form id="job-form" class="card stack" novalidate
       data-tool="{{ tool.key }}" data-min-files="{{ tool.min_files }}" data-max-files="{{ max_files }}"
-      data-max-file-mb="{{ policy.max_file_mb }}" data-max-job-mb="{{ policy.max_job_mb }}" {% block form_attrs %}{% endblock %}>
+      data-max-file-mb="{{ policy.max_file_mb }}" data-max-job-mb="{{ policy.max_job_mb }}"
+      data-kind="{{ 'supported image' if tool.takes_images else 'PDF' }}" {% block form_attrs %}{% endblock %}>
   <label class="dropzone" for="files">
-    <input id="files" type="file" accept="application/pdf,.pdf" {% if max_files > 1 %}multiple{% endif %}>
-    <strong>{% if max_files > 1 %}Choose PDFs{% else %}Choose a PDF{% endif %}</strong>
+    <input id="files" type="file" accept="{{ tool.accept_attr }}" {% if max_files > 1 %}multiple{% endif %}>
+    <strong>{% if max_files > 1 %}Choose {{ noun }}s{% else %}Choose a {{ noun }}{% endif %}</strong>
     <span>or drop {% if max_files > 1 %}them{% else %}it{% endif %} here</span>
-    <span class="muted small">Up to {{ policy.max_file_mb }} MB per file{% if max_files > 1 %}, {{ max_files }} files{% endif %}.</span>
+    <span class="muted small">{% if tool.takes_images %}JPG, PNG, WebP, HEIC, AVIF, TIFF or GIF. {% endif %}Up to {{ policy.max_file_mb }} MB per file{% if max_files > 1 %}, {{ max_files }} files{% endif %}.</span>
   </label>
   <ol id="file-list" class="file-list"></ol>
 

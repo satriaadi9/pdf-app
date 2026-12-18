@@ -60,3 +60,22 @@ class SplitOptions(_Opts):
         if self.mode == "ranges" and not self.ranges.strip():
             raise ValueError("Enter the page ranges to extract.")
         return self
+
+
+class ImagesToPdfOptions(_Opts):
+    page_size: Literal["fit", "a4", "letter"] = "a4"
+    orientation: Literal["auto", "portrait", "landscape"] = "auto"
+    margin_mm: int = Field(10, ge=0, le=50)  # ignored for "fit"
+
+
+class PdfToImagesOptions(_Opts):
+    format: Literal["png", "jpeg", "webp"] = "png"
+    dpi: Literal[72, 150, 300] = 150
+    pages: str = Field("", max_length=1000)  # "" = all, else ranges like "1-3, 5"
+
+
+class ConvertImagesOptions(_Opts):
+    format: Literal["jpeg", "png", "webp", "avif"] = "jpeg"
+    quality: int = Field(85, ge=30, le=100)  # ignored for PNG (always lossless)
+    max_size: int = Field(0, ge=0, le=20000)  # longest edge in px; 0 = keep
+    keep_metadata: bool = False  # False drops EXIF/GPS/XMP but keeps the colour profile

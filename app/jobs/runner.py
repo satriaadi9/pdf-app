@@ -62,16 +62,21 @@ async def run_engine(
     return EngineResult([Path(p) for p in reply.get("outputs", [])], data=reply.get("data"))
 
 
-def finalize(job_id: uuid.UUID, outputs: list[Path], name: str) -> Path:
-    """Leave exactly one file in out/: result.pdf, or result.zip for several outputs."""
+def finalize(job_id: uuid.UUID, outputs: list[Path], name: str, suffix: str) -> Path:
+    """Leave exactly one file in out/: result.<ext>, or result.zip for several outputs."""
     dest = storage.result_file(job_id, name)
     if len(outputs) == 1:
         outputs[0].replace(dest)
         return dest
-    stem = PurePath(name).stem.removesuffix("-split")
-    with zipfile.ZipFile(dest, "w", zipfile.ZIP_STORED) as zf:  # PDFs are already compressed
-        for p in outputs:
-            zf.write(p, arcname=f"{stem}-{p.name}")
+    prefix = PurePath(name).stem.removesuffix(f"-{suffix}")
+    used: set[str] = set()
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_STORED) as zf:  # outputs are already compressed
+        for i, p in enumerate(outputs):
+            arcname = storage.archive_name(p, prefix)
+            if arcname in used:  # two uploads with the same name
+                arcname = f"{PurePath(arcname).stem}-{i + 1}{p.suffix}"
+            used.add(arcname)
+            zf.write(p, arcname=arcname)
             p.unlink()
     return dest
 
@@ -103,7 +108,9 @@ async def run_job(ctx: dict, job_id: str) -> str:
         job.finished_at = datetime.now(UTC)
         if result.error is None:
             job.result_name = result_name(TOOLS[tool], job.display_name, result.outputs)
-            job.output_bytes = finalize(jid, result.outputs, job.result_name).stat().st_size
+            job.output_bytes = (
+                finalize(jid, result.outputs, job.result_name, TOOLS[tool].suffix).stat().st_size
+            )
             job.status = JobStatus.DONE
         else:
             job.status = JobStatus.FAILED

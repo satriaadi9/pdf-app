@@ -46,6 +46,9 @@ USER app
 CMD ["arq", "app.worker.FastWorker"]
 
 FROM worker-base AS dev
+# HEVC encoder only for generating HEIC test samples; production workers just decode
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-plugin-x265 \
+    && rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \

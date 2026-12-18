@@ -16,7 +16,18 @@ import magic
 
 from app.config import get_settings
 
-EXTENSIONS = {"application/pdf": ".pdf"}
+EXTENSIONS = {
+    "application/pdf": ".pdf",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/heic": ".heic",
+    "image/heif": ".heif",
+    "image/avif": ".avif",
+    "image/tiff": ".tiff",
+    "image/gif": ".gif",
+}
+INPUT_NAME = re.compile(r"^\d{3}_")
 WRITE_BATCH = 1024 * 1024
 
 
@@ -71,6 +82,19 @@ async def write_stream(chunks: AsyncIterator[bytes], dest: Path, limit: int) -> 
         raise
     await asyncio.to_thread(f.close)
     return written
+
+
+def input_name(index: int, filename: str, mime: str) -> str:
+    """000_<original stem>.<real ext>: index keeps upload order, stem names converted outputs."""
+    stem = Path(safe_name(filename, 80)).stem or "file"
+    return f"{index:03d}_{stem}{EXTENSIONS[mime]}"
+
+
+def archive_name(path: Path, prefix: str) -> str:
+    """Name inside a result ZIP: the original stem when the output kept it, else prefix-name."""
+    if INPUT_NAME.match(path.name):
+        return INPUT_NAME.sub("", path.name)
+    return f"{prefix}-{path.name}"
 
 
 def sniff(path: Path) -> str:

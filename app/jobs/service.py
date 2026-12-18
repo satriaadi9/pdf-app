@@ -127,13 +127,13 @@ async def add_file(
     mime = storage.sniff(dest)
     if mime not in tool.accepts:
         dest.unlink(missing_ok=True)
-        raise JobError(f"{storage.safe_name(filename)} is not a PDF.", 415)
+        raise JobError(f"{storage.safe_name(filename)} is not {tool.accepts_label}.", 415)
 
     job = await get_own_job(session, user, job_id, for_update=True)
     if job.status != JobStatus.UPLOADING or job.input_count != index:
         dest.unlink(missing_ok=True)
         raise JobError("Upload the files one at a time, in order.", 409)
-    dest.rename(dest.with_suffix(storage.EXTENSIONS[mime]))
+    dest.rename(dest.with_name(storage.input_name(index, filename, mime)))
     job.input_count += 1
     job.input_bytes += written
     if index == 0:

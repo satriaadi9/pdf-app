@@ -32,15 +32,19 @@
     errorBox.hidden = !message;
   }
 
-  function isPdf(file) {
-    return file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  // The server checks real content with libmagic; this only catches obvious mistakes early.
+  const accept = input.accept.split(",");
+  const kind = form.dataset.kind; // "PDF" or "supported image"
+  function accepted(file) {
+    const ext = file.name.includes(".") ? `.${file.name.split(".").pop().toLowerCase()}` : "";
+    return accept.some((a) => a === file.type || a === ext || (a.endsWith("/*") && file.type.startsWith(a.slice(0, -1))));
   }
 
   function addFiles(picked) {
     showError("");
     const rejected = [];
     for (const f of picked) {
-      if (!isPdf(f)) rejected.push(`${f.name} is not a PDF.`);
+      if (!accepted(f)) rejected.push(`${f.name} is not a ${kind}.`);
       else if (f.size > cfg.maxFile) rejected.push(`${f.name} is larger than ${fmt(cfg.maxFile)}.`);
       else if (f.size === 0) rejected.push(`${f.name} is empty.`);
       else files.push(f);
@@ -149,11 +153,12 @@
   function collectOptions() {
     const options = {};
     for (const el of form.elements) {
-      if (!el.name?.startsWith("opt.") || el.disabled) continue;
+      if (!el.name?.startsWith("opt.") || el.matches(":disabled")) continue; // includes disabled fieldsets
       const key = el.name.slice(4);
-      if (el.type === "radio") { if (el.checked) options[key] = el.value; }
+      if (el.type === "radio") { if (el.checked) options[key] = el.dataset.number !== undefined ? Number(el.value) : el.value; }
+      else if (el.type === "checkbox") options[key] = el.checked;
       else if (el.dataset.json !== undefined) options[key] = el.value ? JSON.parse(el.value) : null;
-      else if (el.type === "number") options[key] = Number(el.value);
+      else if (el.type === "number" || el.type === "range" || el.dataset.number !== undefined) options[key] = Number(el.value);
       else options[key] = el.value;
     }
     return options;

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+import pikepdf
 import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import select
@@ -20,7 +21,7 @@ from app.jobs.runner import recover, run_engine, run_job
 from app.models import AuditLog, Job, JobStatus, Setting, User
 from app.queues import HEAVY
 from tests.conftest import SUPERADMIN, app_redis, login, make_user
-from tests.samples import encrypted_pdf, page_texts, scan_pdf, text_pdf
+from tests.samples import encrypted_pdf, heic_photo, page_texts, photo, scan_pdf, text_pdf
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 
@@ -123,6 +124,85 @@ async def test_split_returns_zip(client, mock_google, enqueued, session, tmp_pat
     assert r.headers["content-type"] == "application/zip"
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
     assert names == ["Modul-pages-1.pdf", "Modul-pages-2.pdf", "Modul-pages-3.pdf"]
+
+
+async def test_images_to_pdf_flow(client, mock_google, enqueued, session, tmp_path) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    jpg = photo(tmp_path / "a.jpg").read_bytes()
+    heic = heic_photo(tmp_path / "b.heic").read_bytes()
+    job_id = await submit(
+        client, csrf, "images-to-pdf", [("Papan tulis.jpg", jpg), ("IMG_1.HEIC", heic)]
+    )
+    names = sorted(p.name for p in storage.in_dir(uuid.UUID(job_id)).iterdir())
+    assert names == ["000_Papan tulis.jpg", "001_IMG_1.heic"]  # real type decides the extension
+    assert await run_job({}, job_id) == "done"
+    job = await _job(session, job_id)
+    assert job.result_name == "Papan tulis-images.pdf"
+    r = await client.get(f"/jobs/{job_id}/download")
+    assert r.headers["content-type"] == "application/pdf"
+    with pikepdf.open(io.BytesIO(r.content)) as pdf:
+        assert len(pdf.pages) == 2
+
+
+async def test_image_tool_rejects_pdf_and_pdf_tool_rejects_image(
+    client, mock_google, tmp_path
+) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    job_id = (await create(client, csrf, "convert-images")).json()["id"]
+    r = await put(client, csrf, job_id, 0, "photo.jpg", text_pdf(tmp_path / "x.pdf").read_bytes())
+    assert r.status_code == 415 and "is not a supported image" in r.json()["detail"]
+    job_id = (await create(client, csrf, "pdf-to-images")).json()["id"]
+    r = await put(client, csrf, job_id, 0, "doc.pdf", photo(tmp_path / "p.jpg").read_bytes())
+    assert r.status_code == 415 and r.json()["detail"] == "doc.pdf is not a PDF."
+
+
+async def test_convert_images_zip_keeps_names(
+    client, mock_google, enqueued, session, tmp_path
+) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    heic = heic_photo(tmp_path / "a.heic").read_bytes()
+    png = photo(tmp_path / "b.png", fmt="png").read_bytes()
+    files = [("IMG_0001.HEIC", heic), ("Slide.png", png), ("Slide.png", png)]
+    job_id = await submit(
+        client, csrf, "convert-images", files, {"format": "jpeg", "max_size": 400}
+    )
+    assert await run_job({}, job_id) == "done"
+    job = await _job(session, job_id)
+    assert job.result_name == "IMG_0001-converted.zip"
+    zf = zipfile.ZipFile(io.BytesIO((await client.get(f"/jobs/{job_id}/download")).content))
+    assert zf.namelist() == ["IMG_0001.jpg", "Slide.jpg", "Slide-3.jpg"]
+
+
+async def test_convert_single_image_and_pdf_page(
+    client, mock_google, enqueued, session, tmp_path
+) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    heic = heic_photo(tmp_path / "a.heic").read_bytes()
+    opts = {"format": "webp", "quality": 70}
+    job_id = await submit(client, csrf, "convert-images", [("foto.heic", heic)], opts)
+    assert await run_job({}, job_id) == "done"
+    r = await client.get(f"/jobs/{job_id}/download")
+    assert r.headers["content-type"] == "image/webp"
+    assert "foto.webp" in r.headers["content-disposition"]
+
+    pdf = text_pdf(tmp_path / "d.pdf", 4).read_bytes()
+    job_id = await submit(
+        client, csrf, "pdf-to-images", [("Modul.pdf", pdf)], {"dpi": 72, "pages": "3"}
+    )
+    assert enqueued[-1] == job_id
+    assert await run_job({}, job_id) == "done"
+    job = await _job(session, job_id)
+    assert job.result_name == "Modul-page-3.png"
+    r = await client.get(f"/jobs/{job_id}/download")
+    assert r.headers["content-type"] == "image/png" and r.content.startswith(b"\x89PNG")
+
+
+async def test_conversion_tool_pages_render(client, mock_google) -> None:
+    await login(client, mock_google, "dosen@ciputra.ac.id")
+    for key in ("images-to-pdf", "pdf-to-images", "convert-images"):
+        r = await client.get(f"/tools/{key}")
+        assert r.status_code == 200
+    assert 'accept="image/*,.jpg' in r.text and "Choose images" in r.text
 
 
 async def test_split_single_range_is_pdf(client, mock_google, enqueued, session, tmp_path) -> None:

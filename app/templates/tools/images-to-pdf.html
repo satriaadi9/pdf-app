@@ -1,0 +1,22 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<p class="muted small">Pages follow the order of the list. Drag to reorder. JPG and PNG are placed as-is, without re-compressing.</p>
+<fieldset class="choices">
+  <legend>Page size</legend>
+  <label class="choice"><input type="radio" name="opt.page_size" value="a4" checked><span>A4</span></label>
+  <label class="choice"><input type="radio" name="opt.page_size" value="letter"><span>Letter</span></label>
+  <label class="choice"><input type="radio" name="opt.page_size" value="fit"><span>Same as image
+    <br><span class="muted small">Each page is the size of its image, with no margin.</span></span></label>
+</fieldset>
+<fieldset class="choices" id="page-layout">
+  <legend>Orientation</legend>
+  <label class="choice"><input type="radio" name="opt.orientation" value="auto" checked><span>Match each image</span></label>
+  <label class="choice"><input type="radio" name="opt.orientation" value="portrait"><span>Portrait</span></label>
+  <label class="choice"><input type="radio" name="opt.orientation" value="landscape"><span>Landscape</span></label>
+  <label class="field">Margin
+    <input type="number" name="opt.margin_mm" value="10" min="0" max="50" aria-label="Margin in millimetres"> mm</label>
+</fieldset>
+{% endblock %}
+{% block action %}Make PDF{% endblock %}
+{% block vendor %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/convert.js" defer></script>{% endblock %}
