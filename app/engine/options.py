@@ -10,16 +10,34 @@ class _Opts(BaseModel):
 
 
 class CompressOptions(_Opts):
-    mode: Literal["lossless", "high", "small"] = "high"
+    mode: Literal["lossless", "high", "small", "target"] = "high"
+    target_mb: float | None = Field(None, gt=0.01, le=1000)
+    level: int = Field(1, ge=1, le=6)  # starting point for "target", from the size estimate
 
-
-class MergeOptions(_Opts):
-    pass
+    @model_validator(mode="after")
+    def _target_given(self) -> "CompressOptions":
+        if self.mode == "target" and self.target_mb is None:
+            raise ValueError("Choose a target size.")
+        return self
 
 
 class PageSpec(_Opts):
     page: int = Field(ge=0)  # 0-based index into the source PDF
     rotate: Literal[0, 90, 180, 270] = 0
+
+
+class MergePageSpec(PageSpec):
+    file: int = Field(ge=0)  # 0-based index in upload order
+
+
+class MergeOptions(_Opts):
+    pages: list[MergePageSpec] | None = Field(None, min_length=1, max_length=20000)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "MergeOptions":
+        if self.pages and len({(p.file, p.page) for p in self.pages}) != len(self.pages):
+            raise ValueError("Each page can appear only once.")
+        return self
 
 
 class OrganizeOptions(_Opts):

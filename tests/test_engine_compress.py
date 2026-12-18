@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from app.engine.compress import compress
+from app.engine.compress import LEVELS, compress, estimate
 from app.engine.errors import EngineError
 from app.engine.options import CompressOptions
 from tests.samples import encrypted_pdf, render_hashes, scan_pdf, text_pdf
@@ -68,3 +68,66 @@ def test_garbage_rejected(tmp_path: Path) -> None:
     bad.write_bytes(b"%PDF-1.7\nnot really a pdf")
     with pytest.raises(EngineError, match="damaged"):
         compress([bad], CompressOptions(), tmp_path)
+
+
+# --- target size and estimate ---------------------------------------------------------------
+
+MB = 1024 * 1024
+
+
+def test_target_fits_and_uses_best_level_that_fits(scan: Path, tmp_path: Path) -> None:
+    high = _run(scan, "high", tmp_path).stat().st_size
+    target = high * 0.6  # below level 1, so it must step down
+    out = tmp_path / "t"
+    out.mkdir()
+    [res] = compress([scan], CompressOptions(mode="target", target_mb=target / MB, level=1), out)
+    size = res.stat().st_size
+    assert size <= target
+    assert size > target * 0.15  # not needlessly crushed
+
+
+def test_target_unreachable_returns_smallest(scan: Path, tmp_path: Path) -> None:
+    out = tmp_path / "t"
+    out.mkdir()
+    [res] = compress([scan], CompressOptions(mode="target", target_mb=0.02, level=4), out)
+    assert res.stat().st_size < scan.stat().st_size  # did its best, still valid output
+    assert sorted(p.name for p in out.iterdir()) == ["result.pdf"]
+
+
+def test_target_above_original_keeps_quality(tmp_path: Path) -> None:
+    src = text_pdf(tmp_path / "doc.pdf")
+    out = tmp_path / "t"
+    out.mkdir()
+    [res] = compress([src], CompressOptions(mode="target", target_mb=50), out)
+    assert render_hashes(res) == render_hashes(src)  # only the lossless pass ran
+
+
+def test_target_option_validation() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="target size"):
+        CompressOptions(mode="target")
+    with pytest.raises(ValidationError):
+        CompressOptions(mode="target", target_mb=1, level=9)
+
+
+def test_estimate_predicts_real_sizes(scan: Path, tmp_path: Path) -> None:
+    est = estimate([scan], CompressOptions(), tmp_path)
+    assert est["original"] == scan.stat().st_size and est["pages"] == 2
+    sizes = [lv["bytes"] for lv in est["levels"]]
+    assert [lv["dpi"] for lv in est["levels"]] == [LEVELS[i].dpi for i in sorted(LEVELS)]
+    # Not always monotonic: Ghostscript may pick Flate over JPEG at some levels (noise images
+    # trigger it). Callers pick the best level that fits, which doesn't need monotonic sizes.
+    assert min(sizes) < sizes[0] < est["original"]
+    real_high = _run(scan, "high", tmp_path).stat().st_size
+    assert abs(sizes[0] - real_high) / real_high < 0.15  # whole file sampled: close to real
+    assert not (tmp_path / ".estimate").exists()
+
+
+def test_estimate_on_sampled_long_document(tmp_path: Path) -> None:
+    src = scan_pdf(tmp_path / "long.pdf", pages=5, dpi=300)
+    est = estimate([src], CompressOptions(), tmp_path)
+    assert est["sampled_pages"] == 2 and est["pages"] == 5
+    real = _run(src, "small", tmp_path).stat().st_size
+    predicted = est["levels"][est["presets"]["small"] - 1]["bytes"]
+    assert abs(predicted - real) / real < 0.25

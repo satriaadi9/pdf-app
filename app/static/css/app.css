@@ -161,6 +161,21 @@ h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 .tag.status-failed { background: var(--danger-bg); color: var(--danger); }
 .tag.status-running, .tag.status-queued { background: #e6eefb; color: var(--accent); }
 
+.grow { flex: 1; }
+.estimate { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; padding-top: 0.1rem; }
+.estimate:empty { display: none; }
+.choice.target label { cursor: pointer; }
+.target-controls { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.6rem; flex-wrap: wrap; }
+.target-controls input[type="range"] { flex: 1; min-width: 12rem; accent-color: var(--accent); }
+#target-prediction { margin: 0.4rem 0 0; color: var(--muted); }
+.choice.target:has(input[type="radio"]:checked) #target-prediction { color: var(--text); }
+
+/* one colour band per source file in the Merge grid */
+.page.f0 { border-top: 4px solid #1f5fbf; } .page.f1 { border-top: 4px solid #c2410c; }
+.page.f2 { border-top: 4px solid #15803d; } .page.f3 { border-top: 4px solid #7e22ce; }
+.page.f4 { border-top: 4px solid #b45309; } .page.f5 { border-top: 4px solid #0e7490; }
+.page.f6 { border-top: 4px solid #be185d; } .page.f7 { border-top: 4px solid #4d7c0f; }
+
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 0.75rem; }
   .table thead { display: none; }

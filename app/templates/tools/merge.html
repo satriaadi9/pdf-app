@@ -1,6 +1,16 @@
 {% extends "tools/_base.html" %}
 {% block options %}
-<p class="muted small">Drag the files, or use the arrows, to set the order.</p>
+<input type="hidden" name="opt.pages" data-json value="">
+<p class="muted small">Add the PDFs, then arrange their pages below. Changing the file order puts the pages back in file order.</p>
+<div id="organizer" hidden>
+  <div class="row between">
+    <p class="muted small">Drag pages to any position, including between files. Rotate or remove pages with the buttons on each one.</p>
+    <span id="page-count" class="muted small"></span>
+  </div>
+  <div id="pages" class="page-grid"></div>
+</div>
+<p id="organizer-loading" class="muted" hidden>Reading pages…</p>
 {% endblock %}
 {% block action %}Merge{% endblock %}
-{% block scripts %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
+{% block vendor %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/pages.js"></script>{% endblock %}

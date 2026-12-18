@@ -89,3 +89,27 @@ def test_parse_ranges_errors(spec: str, message: str) -> None:
 
 def test_parse_ranges_ok() -> None:
     assert parse_ranges("1-3,5, 8 - 10", 10) == [(1, 3), (5, 5), (8, 10)]
+
+
+def test_merge_page_level_across_files(tmp_path: Path, out: Path) -> None:
+    from app.engine.options import MergePageSpec as P
+
+    a = text_pdf(tmp_path / "a.pdf", 2, "A")
+    b = text_pdf(tmp_path / "b.pdf", 2, "B")
+    opts = MergeOptions(pages=[P(file=1, page=1), P(file=0, page=0, rotate=180), P(file=1, page=0)])
+    [result] = merge([a, b], opts, out)
+    assert page_texts(result) == ["B2", "A1", "B1"]
+    assert rotations(result) == [0, 180, 0]
+
+
+def test_merge_page_spec_errors(tmp_path: Path, out: Path) -> None:
+    from app.engine.options import MergePageSpec as P
+
+    a = text_pdf(tmp_path / "a.pdf", 1, "A")
+    b = text_pdf(tmp_path / "b.pdf", 1, "B")
+    with pytest.raises(EngineError, match="File 2 has no page 3"):
+        merge([a, b], MergeOptions(pages=[P(file=1, page=2)]), out)
+    with pytest.raises(EngineError, match="wasn't uploaded"):
+        merge([a, b], MergeOptions(pages=[P(file=5, page=0)]), out)
+    with pytest.raises(ValidationError, match="once"):
+        MergeOptions(pages=[P(file=0, page=0), P(file=0, page=0)])

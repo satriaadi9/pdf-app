@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from arq import ArqRedis
+from arq.jobs import Job as ArqJob
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,9 +14,11 @@ from app.jobs.purge import mark_purged
 from app.jobs.tools import TOOLS, Tool
 from app.models import ACTIVE_JOB_STATUSES, Job, JobStatus, User
 from app.policy import load_policy
+from app.queues import FAST
 
 MB = 1024 * 1024
 RECENT_LIMIT = 20
+ESTIMATE_WAIT_S = 100
 
 
 class JobError(Exception):
@@ -139,11 +142,22 @@ async def add_file(
     return job
 
 
-async def start_job(session: AsyncSession, user: User, job_id: uuid.UUID, redis: ArqRedis) -> Job:
+async def start_job(
+    session: AsyncSession,
+    user: User,
+    job_id: uuid.UUID,
+    redis: ArqRedis,
+    options: dict[str, Any] | None = None,
+) -> Job:
     job = await get_own_job(session, user, job_id, for_update=True)
     if job.status != JobStatus.UPLOADING:
         raise JobError("This job has already started.", 409)
     tool = TOOLS[job.tool]
+    if options is not None:  # final choice made after upload (e.g. after the size estimate)
+        try:
+            job.options = tool.options.model_validate(options).model_dump(mode="json")
+        except ValidationError as exc:
+            raise JobError(first_error(exc), 422) from None
     if job.input_count < tool.min_files:
         files = "file" if tool.min_files == 1 else "files"
         raise JobError(f"{tool.title} needs at least {tool.min_files} {files}.", 422)
@@ -158,6 +172,28 @@ async def enqueue(redis: ArqRedis, job: Job) -> None:
     await redis.enqueue_job(
         "run_job", str(job.id), _queue_name=TOOLS[job.tool].queue, _job_id=f"job:{job.id}"
     )
+
+
+async def estimate(session: AsyncSession, user: User, job_id: uuid.UUID, redis: ArqRedis) -> dict:
+    job = await get_own_job(session, user, job_id)
+    if TOOLS[job.tool].analyzer is None:
+        raise JobError("No estimate for this tool.", 404)
+    if job.input_count == 0:
+        raise JobError("Upload the file first.", 409)
+    if job.analysis:
+        return job.analysis
+    await session.commit()  # don't hold a DB connection while the worker runs
+
+    key = f"analyze:{job.id}"
+    queued = await redis.enqueue_job("analyze_job", str(job.id), _queue_name=FAST, _job_id=key)
+    pending = queued or ArqJob(key, redis, _queue_name=FAST)  # already queued or just finished
+    try:
+        data = await pending.result(timeout=ESTIMATE_WAIT_S)
+    except TimeoutError:
+        raise JobError("The size estimate is taking too long. You can start anyway.", 504) from None
+    if "error" in data:
+        raise JobError(data["error"], 422)
+    return data
 
 
 async def delete_job(session: AsyncSession, user: User, job_id: uuid.UUID) -> None:

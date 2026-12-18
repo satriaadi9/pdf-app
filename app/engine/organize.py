@@ -14,12 +14,27 @@ MAX_SPLIT_FILES = 500
 
 
 def merge(inputs: list[Path], opts: MergeOptions, out_dir: Path) -> list[Path]:
+    """All pages in file order, or exactly the pages listed in `opts.pages` (across files)."""
     if len(inputs) < 2:
         raise EngineError("Choose at least two PDFs to merge.")
     with ExitStack() as stack, pikepdf.new() as out:
-        for path in inputs:
-            src = stack.enter_context(open_pdf(path))
-            out.pages.extend(src.pages)
+        sources = [stack.enter_context(open_pdf(path)) for path in inputs]
+        if opts.pages is None:
+            for src in sources:
+                out.pages.extend(src.pages)
+        else:
+            for spec in opts.pages:
+                if spec.file >= len(sources):
+                    raise EngineError("The page list refers to a file that wasn't uploaded.")
+                src = sources[spec.file]
+                if spec.page >= len(src.pages):
+                    raise EngineError(
+                        f"File {spec.file + 1} has no page {spec.page + 1} "
+                        f"(it has {len(src.pages)})."
+                    )
+                out.pages.append(src.pages[spec.page])
+                if spec.rotate:
+                    out.pages[-1].rotate(spec.rotate, relative=True)
         return [save_lossless(out, out_dir / "result.pdf")]
 
 

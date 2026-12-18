@@ -9,7 +9,7 @@ from arq.connections import RedisSettings
 from app.config import get_settings
 from app.db import SessionLocal
 from app.jobs.purge import purge_expired, sweep_orphans
-from app.jobs.runner import recover, run_job
+from app.jobs.runner import analyze_job, recover, run_job
 from app.queues import FAST, HEAVY
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -17,6 +17,7 @@ _settings = get_settings()
 _redis = RedisSettings.from_dsn(_settings.redis_url)
 # Per-tool limits are enforced by killing the engine process; this is only a backstop.
 _run_job = func(run_job, name="run_job", timeout=1200, max_tries=1)
+_analyze_job = func(analyze_job, name="analyze_job", timeout=120, max_tries=1)
 
 
 async def ping(ctx: dict[str, Any]) -> str:
@@ -39,7 +40,7 @@ async def _startup_heavy(ctx: dict[str, Any]) -> None:
 
 
 class FastWorker:
-    functions = (ping, _run_job)
+    functions = (ping, _run_job, _analyze_job)
     cron_jobs = (cron(purge_tick, second=0, run_at_startup=True, timeout=120),)
     on_startup = _startup_fast
     queue_name = FAST

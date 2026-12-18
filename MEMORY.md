@@ -1,10 +1,10 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: P2 done 2026-12-18 (browser-checked by Satria); P2.1 target size + merge pages, then P3
+## Current phase: P3 conversions (P2.1 done 2026-12-18: target size + estimates, page-level merge)
 P2 delivered: job pipeline (streamed raw-body uploads, libmagic, Policy limits, quotas), fast/heavy queues,
 engine subprocess with kill-on-timeout, purge cron + orphan sweep + startup recovery, block purges files,
 tools compress (3 modes) / merge / organize (pdf.js thumbnails + SortableJS) / split, admin usage column.
-127 tests pass, lint clean. Live E2E through Caddy+workers: 600 dpi scan 26.3 MB → 3.0 MB (high), 1.9 MB (small).
+P2.1: compress LEVELS 1–6 + target mode; estimate = real gs runs on a 2-page sample (live: high 4.47 vs\n4.4 MB actual, small 2.79 vs 2.8; 2.1 s for 39 MB). Merge takes per-page specs across files (pages.js).
 
 P3 checklist (conversions):
 - [ ] engine/convert.py: images→PDF (img2pdf; page size + margin; HEIC/WebP via pyvips first)
@@ -22,6 +22,8 @@ P4 protect/unlock, watermark/page numbers, OCR (heavy queue, max_ocr_pages) → 
 - 2026-12-18 Engine runs as `python -m app.engine.run` in its own process group; on timeout the group is SIGKILLed
 - 2026-12-18 Compress = min(original, lossless repack, gs+repack). gs params are explicit (no PDFSETTINGS), AutoRotate off
 - 2026-12-18 Fixed arq `_job_id=job:{uuid}`, so re-enqueueing on worker startup is idempotent
+- 2026-12-18 Compress uploads on pick (data-upload-early); options are final at POST /start; estimate cached in jobs.analysis
+- 2026-12-18 Level sizes aren't monotonic (gs AutoFilter); always pick the best level that fits, never assume order
 - 2026-12-18 Organize forbids duplicate pages (pikepdf foreign-page copy); deleted pages are omitted from the spec
 - 2026-12-18 httpx2; no Alpine; CSP allows 'wasm-unsafe-eval' (pdf.js JPX/JBIG2 decoders)
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
@@ -34,6 +36,7 @@ P4 protect/unlock, watermark/page numbers, OCR (heavy queue, max_ocr_pages) → 
 - Tests use the `app_test` DB (recreated per run) and DATA_DIR=/tmp/jobs in the dev container.
 - X-File-Name is URL-encoded by the client (encodeURIComponent); `safe_name` unquotes it.
 - Random-noise test scans are a worst case for JPEG; real scans gain mostly from 600→300 dpi downsampling.
+- pytest monkeypatch can't patch Starlette `app.state` (attrs not in __dict__); use tests.conftest.app_redis
 - htmx config is in a meta tag in base.html: 422 swaps, other errors show a toast. JS fetch errors are JSON {detail}.
 - Debian 13: libvips42t64, libmagic1t64 (now in the base image for web too).
 - The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote. Dev machine is arm64.

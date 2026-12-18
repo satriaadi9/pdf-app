@@ -130,6 +130,7 @@ class Job(Base):
         _str_enum(JobStatus, "job_status"), default=JobStatus.UPLOADING
     )
     options: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    analysis: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # cached size estimate
     # Original file name, for the download name only. Nulled when files are purged.
     display_name: Mapped[str | None] = mapped_column(String(255))
     result_name: Mapped[str | None] = mapped_column(String(255))

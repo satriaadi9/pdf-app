@@ -1,22 +1,42 @@
 {% extends "tools/_base.html" %}
+{% block form_attrs %}data-upload-early="true"{% endblock %}
 {% block options %}
-<fieldset class="choices">
-  <legend>Quality</legend>
+<fieldset class="choices" id="quality">
+  <legend>Quality <span id="estimate-status" class="muted small"></span></legend>
   <label class="choice">
     <input type="radio" name="opt.mode" value="high" checked>
-    <span><strong>High quality</strong> <span class="muted">(recommended)</span><br>
+    <span class="grow"><strong>High quality</strong> <span class="muted">(recommended)</span><br>
     <span class="muted small">Images above 300 dpi are reduced to print quality. No visible difference.</span></span>
+    <span class="estimate" data-estimate="high"></span>
   </label>
   <label class="choice">
     <input type="radio" name="opt.mode" value="small">
-    <span><strong>Smallest file</strong><br>
+    <span class="grow"><strong>Smallest file</strong><br>
     <span class="muted small">150 dpi, for screens, the LMS and WhatsApp. Fine print in scans may soften.</span></span>
+    <span class="estimate" data-estimate="small"></span>
   </label>
   <label class="choice">
     <input type="radio" name="opt.mode" value="lossless">
-    <span><strong>Lossless</strong><br>
+    <span class="grow"><strong>Lossless</strong><br>
     <span class="muted small">Every page stays pixel-identical. Saves less, usually 0–20%.</span></span>
+    <span class="estimate" data-estimate="lossless"></span>
   </label>
+  <div class="choice target">
+    <input type="radio" name="opt.mode" value="target" id="mode-target">
+    <div class="grow">
+      <label for="mode-target"><strong>Target size</strong><br>
+        <span class="muted small">Set the largest size you can accept, for example an upload limit. Quality is reduced only as far as needed.</span></label>
+      <div class="target-controls" id="target-controls">
+        <input type="range" id="target-range" min="0" max="1000" step="1" value="500" aria-label="Target size">
+        <span class="row">
+          <input type="number" name="opt.target_mb" id="target-mb" min="0.05" step="0.1" value="5" aria-label="Target size in MB"> MB
+        </span>
+        <input type="hidden" name="opt.level" id="target-level" value="1">
+      </div>
+      <p id="target-prediction" class="small" aria-live="polite"></p>
+    </div>
+  </div>
 </fieldset>
 {% endblock %}
 {% block action %}Compress{% endblock %}
+{% block scripts %}<script src="/static/js/compress.js" defer></script>{% endblock %}

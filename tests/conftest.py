@@ -3,7 +3,8 @@
 import asyncio
 import os
 import re
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 _dev_url = os.environ["DATABASE_URL"]
@@ -78,11 +79,23 @@ async def other_client() -> AsyncIterator[AsyncClient]:
         yield c
 
 
+@contextmanager
+def app_redis(value: Any) -> Iterator[None]:
+    """Swap app.state.redis. Not monkeypatch: State keeps attributes outside __dict__."""
+    from app.main import app
+
+    old = getattr(app.state, "redis", None)
+    app.state.redis = value
+    try:
+        yield
+    finally:
+        app.state.redis = old
+
+
 @pytest.fixture
-def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def enqueued(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     """Capture job ids instead of sending them to Redis; tests call run_job themselves."""
     from app.jobs import service
-    from app.main import app
 
     calls: list[str] = []
 
@@ -90,8 +103,8 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         calls.append(str(job.id))
 
     monkeypatch.setattr(service, "enqueue", fake_enqueue)
-    monkeypatch.setattr(app.state, "redis", None, raising=False)
-    return calls
+    with app_redis(None):
+        yield calls
 
 
 def claims_for(email: str, **overrides: Any) -> dict[str, Any]:

@@ -26,10 +26,14 @@ log = logging.getLogger(__name__)
 GENERIC_ERROR = "Something went wrong while processing this file. Try again, or try another file."
 
 
+ANALYZE_TIMEOUT = 90
+
+
 @dataclass(frozen=True)
 class EngineResult:
     outputs: list[Path]
     error: str | None = None
+    data: dict | None = None
 
 
 async def run_engine(
@@ -55,7 +59,7 @@ async def run_engine(
     reply = json.loads(stdout)
     if not reply["ok"]:
         return EngineResult([], reply["error"])
-    return EngineResult([Path(p) for p in reply["outputs"]])
+    return EngineResult([Path(p) for p in reply.get("outputs", [])], data=reply.get("data"))
 
 
 def finalize(job_id: uuid.UUID, outputs: list[Path], name: str) -> Path:
@@ -112,6 +116,39 @@ async def run_job(ctx: dict, job_id: str) -> str:
         jid, tool, status, in_b, out_b, (time.monotonic() - t0) * 1000,
     )  # fmt: skip
     return str(status)
+
+
+async def analyze_job(ctx: dict, job_id: str) -> dict:
+    """Size estimate before start. Returns the analysis, or {"error": message}."""
+    jid = uuid.UUID(job_id)
+    async with SessionLocal() as session:
+        job = await session.get(Job, jid)
+        if job is None or job.purged_at or job.input_count == 0:
+            return {"error": "The uploaded file is gone."}
+        if job.analysis:
+            return job.analysis
+        analyzer, options = TOOLS[job.tool].analyzer, job.options
+    if analyzer is None:
+        return {"error": "No estimate for this tool."}
+
+    t0 = time.monotonic()
+    try:
+        result = await run_engine(
+            analyzer, storage.input_files(jid), options, storage.analysis_dir(jid), ANALYZE_TIMEOUT
+        )
+    except FileNotFoundError:
+        return {"error": "The uploaded file is gone."}
+    if result.error or result.data is None:
+        return {"error": result.error or GENERIC_ERROR}
+
+    async with SessionLocal() as session:
+        job = await session.get(Job, jid, with_for_update=True)
+        if job is None or job.purged_at:
+            return {"error": "The uploaded file is gone."}
+        job.analysis = result.data
+        await session.commit()
+    log.info("analysis job=%s ms=%d", jid, (time.monotonic() - t0) * 1000)
+    return result.data
 
 
 async def recover(redis: ArqRedis, queue: str) -> None:

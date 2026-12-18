@@ -21,13 +21,14 @@ class Tool:
     options: type[BaseModel]
     timeout: int  # seconds, enforced by killing the engine process
     suffix: str  # appended to the download name
+    analyzer: str | None = None  # engine analyzer for a pre-start estimate
 
 
 TOOLS: dict[str, Tool] = {
     t.key: t
     for t in [
         Tool("compress", "Compress PDF", "Make a PDF smaller without visible quality loss.",
-             HEAVY, PDF, 1, 1, CompressOptions, 300, "compressed"),
+             HEAVY, PDF, 1, 1, CompressOptions, 600, "compressed", "analyze:compress"),
         Tool("merge", "Merge PDFs", "Combine several PDFs into one, in the order you choose.",
              FAST, PDF, 2, None, MergeOptions, 120, "merged"),
         Tool("organize", "Organize pages", "Reorder, rotate or remove pages.",

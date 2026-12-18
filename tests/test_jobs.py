@@ -3,11 +3,13 @@ import os
 import time
 import uuid
 import zipfile
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+import pytest
 from httpx2 import AsyncClient
 from sqlalchemy import select
 
@@ -17,7 +19,7 @@ from app.jobs.purge import purge_expired, sweep_orphans
 from app.jobs.runner import recover, run_engine, run_job
 from app.models import AuditLog, Job, JobStatus, Setting, User
 from app.queues import HEAVY
-from tests.conftest import SUPERADMIN, login, make_user
+from tests.conftest import SUPERADMIN, app_redis, login, make_user
 from tests.samples import encrypted_pdf, page_texts, scan_pdf, text_pdf
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -384,3 +386,116 @@ async def test_tiny_saving_explained(client, mock_google, session) -> None:
     await session.commit()
     text = (await client.get(f"/jobs/{job.id}/status")).text
     assert "Saved less than 1%" in text and "try High quality" in text and "0% smaller" not in text
+
+
+# --- size estimate, start-time options, target size, page-level merge -------------------------
+
+
+class FakeRedis:
+    """Runs analyze_job in-process instead of via a worker; counts enqueues."""
+
+    def __init__(self) -> None:
+        self.enqueued = 0
+
+    async def enqueue_job(self, name: str, job_id: str, **_: Any):
+        self.enqueued += 1
+        assert name == "analyze_job"
+
+        class Pending:
+            async def result(self, **_: Any):
+                return await runner.analyze_job({}, job_id)
+
+        return Pending()
+
+
+@pytest.fixture
+def fake_redis() -> Iterator[FakeRedis]:
+    redis = FakeRedis()
+    with app_redis(redis):
+        yield redis
+
+
+async def _upload_only(client, csrf, tool: str, files: list[tuple[str, bytes]]) -> str:
+    job_id = (await create(client, csrf, tool)).json()["id"]
+    for i, (name, data) in enumerate(files):
+        assert (await put(client, csrf, job_id, i, name, data)).status_code == 204
+    return job_id
+
+
+async def test_estimate_then_target_compress(
+    client, mock_google, enqueued, fake_redis, session, tmp_path
+) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    scan = scan_pdf(tmp_path / "scan.pdf").read_bytes()
+    job_id = await _upload_only(client, csrf, "compress", [("scan.pdf", scan)])
+
+    r = await client.post(f"/jobs/{job_id}/estimate", headers=_h(csrf))
+    assert r.status_code == 200, r.text
+    est = r.json()
+    assert est["original"] == len(scan) and len(est["levels"]) == 6
+    again = await client.post(f"/jobs/{job_id}/estimate", headers=_h(csrf))
+    assert again.json() == est and fake_redis.enqueued == 1  # cached on the job
+
+    target_bytes = est["levels"][2]["bytes"] * 1.1  # roughly level 3 size
+    fit = next(lv for lv in est["levels"] if lv["bytes"] <= target_bytes)
+    options = {"mode": "target", "target_mb": target_bytes / 1048576, "level": fit["level"]}
+    r = await client.post(f"/jobs/{job_id}/start", json={"options": options}, headers=_h(csrf))
+    assert r.status_code == 200, r.text
+    job = await _job(session, job_id)
+    assert job.options["mode"] == "target" and job.options["level"] == fit["level"]
+
+    assert await run_job({}, job_id) == "done"
+    job = await _job(session, job_id)
+    assert job.output_bytes <= target_bytes
+    assert "Your target was" not in (await client.get(f"/jobs/{job_id}/status")).text
+
+
+async def test_unreachable_target_is_explained(
+    client, mock_google, enqueued, session, tmp_path
+) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    scan = scan_pdf(tmp_path / "scan.pdf").read_bytes()
+    job_id = await _upload_only(client, csrf, "compress", [("scan.pdf", scan)])
+    options = {"mode": "target", "target_mb": 0.02, "level": 6}
+    await client.post(f"/jobs/{job_id}/start", json={"options": options}, headers=_h(csrf))
+    assert await run_job({}, job_id) == "done"
+    assert "can't get that small" in (await client.get(f"/jobs/{job_id}/status")).text
+
+
+async def test_estimate_errors(client, other_client, mock_google, fake_redis, tmp_path) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    empty = (await create(client, csrf, "compress")).json()["id"]
+    r = await client.post(f"/jobs/{empty}/estimate", headers=_h(csrf))
+    assert r.status_code == 409
+    merge_id = (await create(client, csrf, "merge")).json()["id"]
+    assert (await client.post(f"/jobs/{merge_id}/estimate", headers=_h(csrf))).status_code == 404
+
+    pdf = text_pdf(tmp_path / "d.pdf").read_bytes()
+    job_id = await _upload_only(client, csrf, "compress", [("d.pdf", pdf)])
+    csrf_b = await login(other_client, mock_google, "b@ciputra.ac.id")
+    r = await other_client.post(f"/jobs/{job_id}/estimate", headers=_h(csrf_b))
+    assert r.status_code == 404 and fake_redis.enqueued == 0
+
+
+async def test_start_rejects_bad_options(client, mock_google, enqueued, tmp_path) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    job_id = await _upload_only(
+        client, csrf, "compress", [("d.pdf", text_pdf(tmp_path / "d.pdf").read_bytes())]
+    )
+    r = await client.post(
+        f"/jobs/{job_id}/start", json={"options": {"mode": "target"}}, headers=_h(csrf)
+    )
+    assert r.status_code == 422 and r.json()["detail"] == "Choose a target size."
+    assert enqueued == []
+
+
+async def test_merge_page_level_over_http(client, mock_google, enqueued, session, tmp_path) -> None:
+    csrf = await login(client, mock_google, "dosen@ciputra.ac.id")
+    a = text_pdf(tmp_path / "a.pdf", 2, "A").read_bytes()
+    b = text_pdf(tmp_path / "b.pdf", 2, "B").read_bytes()
+    pages = [{"file": 1, "page": 0, "rotate": 0}, {"file": 0, "page": 1, "rotate": 90},
+             {"file": 1, "page": 1, "rotate": 0}]  # fmt: skip
+    job_id = await submit(client, csrf, "merge", [("a.pdf", a), ("b.pdf", b)], {"pages": pages})
+    assert await run_job({}, job_id) == "done"
+    job = await _job(session, job_id)
+    assert page_texts(storage.result_file(job.id, job.result_name)) == ["B1", "A2", "B2"]

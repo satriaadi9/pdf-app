@@ -14,6 +14,11 @@
     <p><strong>{{ job.result_name }}</strong></p>
     {% if tool.key == "compress" %}
       {% set pct = ((1 - job.output_bytes / job.input_bytes) * 100) | round(0, "floor") | int %}
+      {% set target = (job.options.target_mb or 0) * 1048576 %}
+      {% if job.options.mode == "target" and job.output_bytes > target %}
+        <p class="notice">Your target was {{ target | int | filesize }}. This file can't get that small without
+          becoming unreadable, so you get the smallest version: {{ job.output_bytes | filesize }}.</p>
+      {% endif %}
       {% if job.output_bytes >= job.input_bytes %}
         <p>This PDF is already as small as it can get without losing quality. The download is your original file.</p>
       {% elif pct < 1 %}

@@ -63,12 +63,28 @@ async def upload_file(
     return Response(status_code=204)
 
 
+class StartJob(BaseModel):
+    options: dict[str, Any] | None = None
+
+
 @router.post("/jobs/{job_id}/start")
 async def start_job(
-    request: Request, job_id: uuid.UUID, user: ToolUser, session: Session
+    request: Request,
+    job_id: uuid.UUID,
+    user: ToolUser,
+    session: Session,
+    body: StartJob | None = None,
 ) -> dict[str, str]:
-    job = await service.start_job(session, user, job_id, request.app.state.redis)
+    options = body.options if body else None
+    job = await service.start_job(session, user, job_id, request.app.state.redis, options)
     return {"url": f"/jobs/{job.id}"}
+
+
+@router.post("/jobs/{job_id}/estimate")
+async def estimate(
+    request: Request, job_id: uuid.UUID, user: ToolUser, session: Session
+) -> dict[str, Any]:
+    return await service.estimate(session, user, job_id, request.app.state.redis)
 
 
 def _job_context(job: Any) -> dict[str, Any]:

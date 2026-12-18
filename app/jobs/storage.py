@@ -36,6 +36,10 @@ def out_dir(job_id: uuid.UUID) -> Path:
     return job_dir(job_id) / "out"
 
 
+def analysis_dir(job_id: uuid.UUID) -> Path:
+    return job_dir(job_id) / "analysis"
+
+
 def input_files(job_id: uuid.UUID) -> list[Path]:
     return sorted(p for p in in_dir(job_id).iterdir() if p.is_file())
 

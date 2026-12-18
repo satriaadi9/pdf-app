@@ -20,8 +20,10 @@
     maxFile: Number(form.dataset.maxFileMb) * MB,
     maxJob: Number(form.dataset.maxJobMb) * MB,
   };
+  const early = form.dataset.uploadEarly === "true"; // upload on pick, start later (compress)
   let files = [];
   let busy = false;
+  let upload = null; // { id, promise } for the current file set in early mode
 
   const fmt = (n) => (n < MB ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / MB).toFixed(1)} MB`);
 
@@ -95,6 +97,36 @@
     const total = files.reduce((s, f) => s + f.size, 0);
     submit.disabled = busy || files.length < cfg.minFiles || total > cfg.maxJob;
     form.dispatchEvent(new CustomEvent("files-changed", { detail: { files } }));
+    if (early) uploadEarly();
+  }
+
+  let uploadedKey = "";
+  function uploadEarly() {
+    const key = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join("|");
+    if (key === uploadedKey) return;
+    uploadedKey = key;
+    if (upload) discard(upload);
+    upload = null;
+    if (files.length < cfg.minFiles) return;
+    const current = { id: null };
+    current.promise = uploadAll(files.slice(), current).then((id) => {
+      if (upload !== current) return id;
+      progressLabel.textContent = "Uploaded.";
+      form.dispatchEvent(new CustomEvent("uploaded", { detail: { id } }));
+      return id;
+    });
+    current.promise.catch((err) => {
+      if (upload !== current) return;
+      showError(err.message);
+      progress.hidden = true;
+      upload = null;
+      uploadedKey = ""; // the next submit retries
+    });
+    upload = current;
+  }
+
+  function discard(old) {
+    old.promise.then((id) => api("POST", `/jobs/${id}/delete`)).catch(() => {});
   }
 
   if (window.Sortable && cfg.maxFiles > 1) {
@@ -117,7 +149,7 @@
   function collectOptions() {
     const options = {};
     for (const el of form.elements) {
-      if (!el.name?.startsWith("opt.")) continue;
+      if (!el.name?.startsWith("opt.") || el.disabled) continue;
       const key = el.name.slice(4);
       if (el.type === "radio") { if (el.checked) options[key] = el.value; }
       else if (el.dataset.json !== undefined) options[key] = el.value ? JSON.parse(el.value) : null;
@@ -157,6 +189,23 @@
     });
   }
 
+  async function uploadAll(list, holder) {
+    progress.hidden = false;
+    const total = list.reduce((s, f) => s + f.size, 0);
+    let done = 0;
+    const { id } = await api("POST", "/jobs", { tool: cfg.tool, options: early ? {} : collectOptions() });
+    holder.id = id;
+    for (const [i, f] of list.entries()) {
+      await putFile(`/jobs/${id}/files/${i}`, f, (loaded) => {
+        const pct = Math.round(((done + loaded) / total) * 100);
+        bar.style.width = `${pct}%`;
+        progressLabel.textContent = `Uploading… ${pct}%`;
+      });
+      done += f.size;
+    }
+    return id;
+  }
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -165,28 +214,20 @@
     busy = true;
     submit.disabled = true;
     showError("");
-    progress.hidden = false;
-    const total = files.reduce((s, f) => s + f.size, 0);
-    let done = 0;
     try {
-      const { id } = await api("POST", "/jobs", { tool: cfg.tool, options: collectOptions() });
-      for (const [i, f] of files.entries()) {
-        await putFile(`/jobs/${id}/files/${i}`, f, (loaded) => {
-          const pct = Math.round(((done + loaded) / total) * 100);
-          bar.style.width = `${pct}%`;
-          progressLabel.textContent = `Uploading… ${pct}%`;
-        });
-        done += f.size;
-      }
+      if (early && !upload) uploadEarly();
+      const id = early ? await upload.promise : await uploadAll(files, {});
       progressLabel.textContent = "Starting…";
-      const { url } = await api("POST", `/jobs/${id}/start`);
+      const body = early ? { options: collectOptions() } : undefined;
+      const { url } = await api("POST", `/jobs/${id}/start`, body);
       window.location.assign(url);
     } catch (err) {
       showError(err.message);
-      progress.hidden = true;
-      progressLabel.textContent = "";
+      if (!early) { progress.hidden = true; progressLabel.textContent = ""; }
       busy = false;
       render();
     }
   });
+
+  window.ucpdf = { api, fmt };
 })();

@@ -8,7 +8,7 @@
 
 <form id="job-form" class="card stack" novalidate
       data-tool="{{ tool.key }}" data-min-files="{{ tool.min_files }}" data-max-files="{{ max_files }}"
-      data-max-file-mb="{{ policy.max_file_mb }}" data-max-job-mb="{{ policy.max_job_mb }}">
+      data-max-file-mb="{{ policy.max_file_mb }}" data-max-job-mb="{{ policy.max_job_mb }}" {% block form_attrs %}{% endblock %}>
   <label class="dropzone" for="files">
     <input id="files" type="file" accept="application/pdf,.pdf" {% if max_files > 1 %}multiple{% endif %}>
     <strong>{% if max_files > 1 %}Choose PDFs{% else %}Choose a PDF{% endif %}</strong>
@@ -27,6 +27,7 @@
   </div>
   <p class="muted small">Your files stay on the university server and are deleted {{ policy.retention_minutes }} minutes after upload.</p>
 </form>
-{% block scripts %}{% endblock %}
+{% block vendor %}{% endblock %}
 <script src="/static/js/upload.js" defer></script>
+{% block scripts %}{% endblock %}
 {% endblock %}

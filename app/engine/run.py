@@ -1,7 +1,8 @@
 """Subprocess entry point so a job can be killed on timeout and can't crash the worker.
 
 stdin:  {"tool": str, "inputs": [path, ...], "options": {...}, "out_dir": path}
-stdout: {"ok": true, "outputs": [path, ...]} | {"ok": false, "error": "user message"}
+stdout: {"ok": true, "outputs": [path, ...]} | {"ok": true, "data": {...}} (analyzers)
+        | {"ok": false, "error": "user message"}
 Unexpected failures exit 1 with a traceback on stderr.
 """
 
@@ -27,6 +28,12 @@ TOOLS: dict[str, tuple[Fn, type[BaseModel]]] = {
 }
 
 
+# Read-only analyses that return data instead of files, keyed "analyze:<tool>".
+ANALYZERS: dict[str, tuple[Callable[[list[Path], Any, Path], dict], type[BaseModel]]] = {
+    "analyze:compress": (compress.estimate, CompressOptions),
+}
+
+
 def execute(tool: str, inputs: list[Path], options: dict[str, Any], out_dir: Path) -> list[Path]:
     fn, model = TOOLS[tool]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -35,10 +42,15 @@ def execute(tool: str, inputs: list[Path], options: dict[str, Any], out_dir: Pat
 
 def main() -> None:
     req = json.load(sys.stdin)
+    inputs, out_dir = [Path(p) for p in req["inputs"]], Path(req["out_dir"])
     try:
-        outputs = execute(
-            req["tool"], [Path(p) for p in req["inputs"]], req["options"], Path(req["out_dir"])
-        )
+        if req["tool"] in ANALYZERS:
+            fn, model = ANALYZERS[req["tool"]]
+            out_dir.mkdir(parents=True, exist_ok=True)
+            data = fn(inputs, model.model_validate(req["options"]), out_dir)
+            json.dump({"ok": True, "data": data}, sys.stdout)
+            return
+        outputs = execute(req["tool"], inputs, req["options"], out_dir)
     except EngineError as exc:
         json.dump({"ok": False, "error": exc.user_message}, sys.stdout)
         return
