@@ -18,10 +18,10 @@
 </form>
 
 <table class="table">
-  <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+  <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Jobs</th><th>Last sign-in</th><th></th></tr></thead>
   <tbody>
     {% for u in page.users %}{% include "admin/_user_row.html" %}{% else %}
-    <tr><td colspan="5" class="muted">No users match.</td></tr>
+    <tr><td colspan="6" class="muted">No users match.</td></tr>
     {% endfor %}
   </tbody>
 </table>

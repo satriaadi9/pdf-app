@@ -10,6 +10,8 @@
       <div class="muted small">{{ u.blocked_reason }}</div>
     {% else %}active{% endif %}
   </td>
+  {% set use = usage.get(u.id) %}
+  <td>{% if use %}{{ use.jobs }} <span class="muted small">· {{ use.input_bytes | filesize }}</span>{% else %}0{% endif %}</td>
   <td>{{ u.last_login_at | local }}</td>
   <td class="actions">
     {% if can_change_role(user, u) %}

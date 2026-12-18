@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ tool.title }} · UC PDF Tools{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Tools</a> / <a href="/tools/{{ tool.key }}">{{ tool.title }}</a></p>
+<h1>{{ tool.title }}</h1>
+{% include "_job_status.html" %}
+{% endblock %}

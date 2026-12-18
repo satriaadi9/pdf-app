@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.auth.rbac import ASSIGNABLE_ROLES, can_block, can_change_role
-from app.models import AuditLog, Role, Setting, Status, User
+from app.jobs.purge import purge_user_jobs
+from app.jobs.storage import remove_dirs
+from app.models import AuditLog, Job, Role, Setting, Status, User
 from app.policy import Policy, load_policy
 
 MAX_REASON = 500
@@ -57,8 +59,10 @@ async def block_user(session: AsyncSession, actor: User, user_id: int, reason: s
     target.blocked_reason = reason
     target.blocked_by_id = actor.id
     target.blocked_at = datetime.now(UTC)
-    session.add(_audit(actor, "user.block", target, reason=reason))
+    purged = await purge_user_jobs(session, target.id)
+    session.add(_audit(actor, "user.block", target, reason=reason, jobs_deleted=len(purged)))
     await session.commit()
+    remove_dirs(purged)
     return target
 
 
@@ -141,6 +145,23 @@ async def list_users(session: AsyncSession, q: str, status: str, offset: int) ->
         await session.scalar(select(func.count(User.id)).where(User.status == Status.BLOCKED)) or 0
     )
     return UserPage(rows[:PAGE_SIZE], total, blocked, offset, len(rows) > PAGE_SIZE)
+
+
+@dataclass(frozen=True)
+class Usage:
+    jobs: int = 0
+    input_bytes: int = 0
+
+
+async def usage(session: AsyncSession, user_ids: Sequence[int]) -> dict[int, Usage]:
+    if not user_ids:
+        return {}
+    stmt = (
+        select(Job.user_id, func.count(Job.id), func.coalesce(func.sum(Job.input_bytes), 0))
+        .where(Job.user_id.in_(user_ids))
+        .group_by(Job.user_id)
+    )
+    return {uid: Usage(n, int(b)) for uid, n, b in (await session.execute(stmt)).all()}
 
 
 @dataclass(frozen=True)

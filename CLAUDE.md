@@ -17,15 +17,18 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 - `.env` `COMPOSE_FILE` adds `compose.dev.yml` (reload, bind mounts, `dev` service). Prod `.env` leaves it out
 
 ## Layout
-- `app/engine/`: pure functions `(inputs: list[Path], opts, out_dir: Path) -> list[Path]`
+- `app/engine/`: pure functions `(inputs: list[Path], opts, out_dir: Path) -> list[Path]`; options in `options.py`
+  (pure pydantic, web imports it). `run.py` is the subprocess entry; register new tools in `run.TOOLS`
 - `app/auth/`: `google.py` (OIDC, domain gate), `deps.py` (`current_user`, `require_perm`), `rbac.py` (Role, Perm, matrix)
-- `app/jobs/`: upload, enqueue, status, download, purge · `app/admin/`: users, settings, audit
+- `app/jobs/`: `tools.py` (registry: queue, accepts, limits, timeout), `service.py` (create/upload/start/delete),
+  `runner.py` (worker: engine subprocess, finalize, recover), `purge.py`, `storage.py` · `app/admin/`: users, settings, audit
+- Job flow: POST /jobs → PUT /jobs/{id}/files/{n} (raw body, streamed) → POST /jobs/{id}/start → worker `run_job`
 - `app/worker.py`: arq `FastWorker`/`HeavyWorker` (queue names in `app/queues.py`) · `app/cli.py`: ops commands
 - `app/config.py`: `get_settings()` · `app/db.py`: engine, `get_session` · `app/models.py`: all tables
 - `app/policy.py`: superadmin-editable limits (`load_policy`) · `app/security.py`: CSRF + CSP middleware
 - `app/templating.py`: `templates` with `user`/`csrf_token` injected · `app/static/js/app.js` sets the CSRF header for htmx
-- `tests/conftest.py`: `login(client, mock_google, email)` signs in via the real callback with mocked Google claims
-- `tests/`: fixtures are generated in `conftest.py`; no binary fixtures committed
+- `tests/conftest.py`: `login(client, mock_google, email)` signs in via the real callback with mocked Google claims;
+  `enqueued` fixture captures jobs (call `run_job({}, id)` yourself) · `tests/samples.py` generates PDFs
 
 ## Hard rules
 1. `app/engine/` imports nothing from web, db, auth or jobs. Engine errors raise `EngineError(user_message)`.

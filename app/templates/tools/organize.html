@@ -1,0 +1,17 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<input type="hidden" name="opt.pages" data-json value="">
+<div id="organizer" hidden>
+  <div class="row between">
+    <p class="muted small">Drag pages to reorder. Rotate or remove pages with the buttons on each one.</p>
+    <span id="page-count" class="muted small"></span>
+  </div>
+  <div id="pages" class="page-grid"></div>
+</div>
+<p id="organizer-loading" class="muted" hidden>Reading pages…</p>
+{% endblock %}
+{% block action %}Save PDF{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>
+<script type="module" src="/static/js/organize.js"></script>
+{% endblock %}

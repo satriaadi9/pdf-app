@@ -88,7 +88,7 @@ async def test_admin_blocks_user_with_audit(session, people) -> None:
     assert target.blocked_by_id == people.admin.id
     [row] = await _audit(session, "user.block")
     assert row.actor_id == people.admin.id and row.target_user_id == people.user.id
-    assert row.detail == {"reason": "spam uploads"}
+    assert row.detail == {"reason": "spam uploads", "jobs_deleted": 0}
 
 
 @pytest.mark.parametrize(

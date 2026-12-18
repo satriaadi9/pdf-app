@@ -27,3 +27,19 @@ document.addEventListener("toggle", (e) => {
     document.querySelectorAll("details.inline[open]").forEach((d) => { if (d !== e.target) d.open = false; });
   }
 }, true);
+
+window.csrfToken = csrfToken;
+
+// Keep "deleted in N min" labels current without a reload.
+function remaining(iso) {
+  const minutes = Math.floor((new Date(iso) - Date.now()) / 60000);
+  if (minutes < 1) return "in less than a minute";
+  if (minutes < 60) return `in ${minutes} min`;
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return m ? `in ${h} h ${m} min` : `in ${h} h`;
+}
+function updateCountdowns() {
+  document.querySelectorAll("[data-expires]").forEach((el) => { el.textContent = remaining(el.dataset.expires); });
+}
+setInterval(updateCountdowns, 30000);
+document.addEventListener("htmx:afterSwap", updateCountdowns);

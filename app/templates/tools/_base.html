@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set max_files = [tool.max_files or policy.max_files_per_job, policy.max_files_per_job] | min %}
+{% block title %}{{ tool.title }} · UC PDF Tools{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">Tools</a></p>
+<h1>{{ tool.title }}</h1>
+<p class="muted">{{ tool.summary }}</p>
+
+<form id="job-form" class="card stack" novalidate
+      data-tool="{{ tool.key }}" data-min-files="{{ tool.min_files }}" data-max-files="{{ max_files }}"
+      data-max-file-mb="{{ policy.max_file_mb }}" data-max-job-mb="{{ policy.max_job_mb }}">
+  <label class="dropzone" for="files">
+    <input id="files" type="file" accept="application/pdf,.pdf" {% if max_files > 1 %}multiple{% endif %}>
+    <strong>{% if max_files > 1 %}Choose PDFs{% else %}Choose a PDF{% endif %}</strong>
+    <span>or drop {% if max_files > 1 %}them{% else %}it{% endif %} here</span>
+    <span class="muted small">Up to {{ policy.max_file_mb }} MB per file{% if max_files > 1 %}, {{ max_files }} files{% endif %}.</span>
+  </label>
+  <ol id="file-list" class="file-list"></ol>
+
+  {% block options %}{% endblock %}
+
+  <p id="form-error" class="alert" role="alert" hidden></p>
+  <div id="progress" class="progress" hidden><div class="bar"></div></div>
+  <div class="row">
+    <button id="submit" class="btn primary" type="submit" disabled>{% block action %}Start{% endblock %}</button>
+    <span id="progress-label" class="muted small"></span>
+  </div>
+  <p class="muted small">Your files stay on the university server and are deleted {{ policy.retention_minutes }} minutes after upload.</p>
+</form>
+{% block scripts %}{% endblock %}
+<script src="/static/js/upload.js" defer></script>
+{% endblock %}

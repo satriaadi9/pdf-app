@@ -20,8 +20,11 @@ AuditViewer = Annotated[User, Depends(require_perm(Perm.AUDIT_VIEW))]
 SettingsEditor = Annotated[User, Depends(require_perm(Perm.SETTINGS_EDIT))]
 
 
-def _row(request: Request, target: User) -> HTMLResponse:
-    return templates.TemplateResponse(request, "admin/_user_row.html", {"u": target})
+async def _row(request: Request, session: Session, target: User) -> HTMLResponse:
+    counts = await service.usage(session, [target.id])
+    return templates.TemplateResponse(
+        request, "admin/_user_row.html", {"u": target, "usage": counts}
+    )
 
 
 @router.get("")
@@ -34,10 +37,11 @@ async def users_page(
     request: Request, _: Viewer, session: Session, q: str = "", status: str = "", offset: int = 0
 ) -> HTMLResponse:
     page = await service.list_users(session, q, status, offset)
+    counts = await service.usage(session, [u.id for u in page.users])
     return templates.TemplateResponse(
         request,
         "admin/users.html",
-        {"page": page, "q": q, "status": status, "page_size": service.PAGE_SIZE},
+        {"page": page, "q": q, "status": status, "page_size": service.PAGE_SIZE, "usage": counts},
     )
 
 
@@ -49,12 +53,12 @@ async def block(
     session: Session,
     reason: Annotated[str, Form()] = "",
 ) -> HTMLResponse:
-    return _row(request, await service.block_user(session, actor, user_id, reason))
+    return await _row(request, session, await service.block_user(session, actor, user_id, reason))
 
 
 @router.post("/users/{user_id}/unblock")
 async def unblock(request: Request, user_id: int, actor: Blocker, session: Session) -> HTMLResponse:
-    return _row(request, await service.unblock_user(session, actor, user_id))
+    return await _row(request, session, await service.unblock_user(session, actor, user_id))
 
 
 @router.post("/users/{user_id}/role")
@@ -65,7 +69,7 @@ async def change_role(
     session: Session,
     role: Annotated[str, Form()],
 ) -> HTMLResponse:
-    return _row(request, await service.set_role(session, actor, user_id, role))
+    return await _row(request, session, await service.set_role(session, actor, user_id, role))
 
 
 @router.get("/audit")

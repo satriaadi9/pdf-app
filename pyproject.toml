@@ -16,6 +16,7 @@ dependencies = [
     "itsdangerous>=2.2",
     "httpx2>=2.18",
     "tzdata>=2024.2",
+    "python-magic>=0.4.27",
 ]
 
 [dependency-groups]
@@ -26,7 +27,6 @@ worker = [
     "pyvips>=2.2.3",
     "reportlab>=4.2",
     "ocrmypdf>=16.6",
-    "python-magic>=0.4.27",
 ]
 dev = [
     "pytest>=8.3",
@@ -43,6 +43,9 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["RUF001"]  # non-ASCII file names are tested on purpose
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

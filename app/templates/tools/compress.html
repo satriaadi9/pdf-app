@@ -1,0 +1,22 @@
+{% extends "tools/_base.html" %}
+{% block options %}
+<fieldset class="choices">
+  <legend>Quality</legend>
+  <label class="choice">
+    <input type="radio" name="opt.mode" value="high" checked>
+    <span><strong>High quality</strong> <span class="muted">(recommended)</span><br>
+    <span class="muted small">Images above 300 dpi are reduced to print quality. No visible difference.</span></span>
+  </label>
+  <label class="choice">
+    <input type="radio" name="opt.mode" value="small">
+    <span><strong>Smallest file</strong><br>
+    <span class="muted small">150 dpi, for screens, the LMS and WhatsApp. Fine print in scans may soften.</span></span>
+  </label>
+  <label class="choice">
+    <input type="radio" name="opt.mode" value="lossless">
+    <span><strong>Lossless</strong><br>
+    <span class="muted small">Every page stays pixel-identical. Saves less, usually 0–20%.</span></span>
+  </label>
+</fieldset>
+{% endblock %}
+{% block action %}Compress{% endblock %}

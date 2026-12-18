@@ -10,6 +10,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOME=/tmp \
     XDG_CACHE_HOME=/tmp/.cache
 COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /usr/local/bin/uv
+RUN apt-get update && apt-get install -y --no-install-recommends libmagic1t64 \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd -g 10001 app && useradd -u 10001 -g app -M -d /tmp -s /usr/sbin/nologin app \
     && mkdir -p /data/jobs && chown app:app /data/jobs
 WORKDIR /srv
@@ -32,7 +34,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ghostscript qpdf pngquant unpaper \
         libvips42t64 libheif1 libheif-plugin-libde265 libheif-plugin-aomdec libheif-plugin-aomenc \
         tesseract-ocr tesseract-ocr-eng tesseract-ocr-ind \
-        libmagic1t64 \
     && rm -rf /var/lib/apt/lists/*
 
 FROM worker-base AS worker

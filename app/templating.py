@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -22,8 +22,29 @@ def _local(value: datetime | None, fmt: str = "%d %b %Y %H:%M") -> str:
     return value.astimezone(_tz).strftime(fmt) if value else "—"
 
 
+def _filesize(n: int | None) -> str:
+    if n is None:
+        return "—"
+    size = float(n)
+    for unit in ("B", "KB", "MB"):
+        if size < 1024:
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.2f} GB"
+
+
+def _remaining(value: datetime) -> str:
+    minutes = int((value - datetime.now(UTC)).total_seconds() // 60)
+    if minutes < 1:
+        return "in less than a minute"
+    if minutes < 60:
+        return f"in {minutes} min"
+    hours, rest = divmod(minutes, 60)
+    return f"in {hours} h {rest} min" if rest else f"in {hours} h"
+
+
 templates = Jinja2Templates(directory="app/templates", context_processors=[_context])
-templates.env.filters["local"] = _local
+templates.env.filters.update(local=_local, filesize=_filesize, remaining=_remaining)
 templates.env.globals.update(
     Perm=Perm,
     can=lambda user, perm: user is not None and has_perm(user.role, perm),

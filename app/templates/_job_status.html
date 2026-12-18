@@ -1,0 +1,47 @@
+<section id="job-status" class="card stack"
+  {% if job.is_active %}hx-get="/jobs/{{ job.id }}/status" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  {% if job.purged_at %}
+    <p>The files for this job have been deleted.</p>
+    <div class="row"><a class="btn" href="/tools/{{ tool.key }}">Start again</a></div>
+
+  {% elif job.status in (JobStatus.UPLOADING, JobStatus.QUEUED) %}
+    <p class="working">Waiting for a free worker…</p>
+
+  {% elif job.status == JobStatus.RUNNING %}
+    <p class="working">Processing {{ job.display_name }}…</p>
+
+  {% elif job.status == JobStatus.DONE %}
+    <p><strong>{{ job.result_name }}</strong></p>
+    {% if tool.key == "compress" %}
+      {% set pct = ((1 - job.output_bytes / job.input_bytes) * 100) | round(0, "floor") | int %}
+      {% if job.output_bytes >= job.input_bytes %}
+        <p>This PDF is already as small as it can get without losing quality. The download is your original file.</p>
+      {% elif pct < 1 %}
+        <p>{{ job.input_bytes | filesize }} → {{ job.output_bytes | filesize }}. Saved less than 1%.
+          {% if job.options.mode == "lossless" %}Most of this file is images; try High quality for a real reduction.{% endif %}</p>
+      {% else %}
+        <p class="result">{{ job.input_bytes | filesize }} → {{ job.output_bytes | filesize }}
+          <span class="saved">{{ pct }}% smaller</span></p>
+      {% endif %}
+    {% else %}
+      <p class="muted">{{ job.output_bytes | filesize }}</p>
+    {% endif %}
+    <div class="row">
+      <a class="btn primary" href="/jobs/{{ job.id }}/download">Download</a>
+      <button class="btn" hx-post="/jobs/{{ job.id }}/delete" hx-confirm="Delete these files now?">Delete now</button>
+      <a class="btn link-btn" href="/tools/{{ tool.key }}">Do another</a>
+    </div>
+
+  {% else %}
+    <p class="alert" role="alert">{{ job.error }}</p>
+    <div class="row">
+      <a class="btn primary" href="/tools/{{ tool.key }}">Try again</a>
+      <button class="btn" hx-post="/jobs/{{ job.id }}/delete">Delete files</button>
+    </div>
+  {% endif %}
+
+  {% if not job.purged_at %}
+    <p class="muted small">Files are deleted automatically at {{ job.expires_at | local("%H:%M") }}
+      (<span data-expires="{{ job.expires_at.isoformat() }}">{{ job.expires_at | remaining }}</span>).</p>
+  {% endif %}
+</section>

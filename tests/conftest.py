@@ -35,12 +35,18 @@ def _database() -> None:
 
 
 @pytest.fixture(autouse=True)
-async def _clean_tables(_database: None) -> AsyncIterator[None]:
+async def _clean_state(_database: None) -> AsyncIterator[None]:
     yield
+    import shutil
+
+    from app.config import get_settings
     from app.db import engine
 
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE users, audit_log, settings RESTART IDENTITY CASCADE"))
+        await conn.execute(
+            text("TRUNCATE users, audit_log, settings, jobs RESTART IDENTITY CASCADE")
+        )
+    shutil.rmtree(get_settings().data_dir, ignore_errors=True)
 
 
 @pytest.fixture
@@ -51,13 +57,41 @@ async def session() -> AsyncIterator[AsyncSession]:
         yield s
 
 
-@pytest.fixture
-async def client() -> AsyncIterator[AsyncClient]:
+async def _client() -> AsyncIterator[AsyncClient]:
     from app.main import app
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[AsyncClient]:
+    async for c in _client():
+        yield c
+
+
+@pytest.fixture
+async def other_client() -> AsyncIterator[AsyncClient]:
+    """A second browser, for checks between two users."""
+    async for c in _client():
+        yield c
+
+
+@pytest.fixture
+def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Capture job ids instead of sending them to Redis; tests call run_job themselves."""
+    from app.jobs import service
+    from app.main import app
+
+    calls: list[str] = []
+
+    async def fake_enqueue(redis: Any, job: Any) -> None:
+        calls.append(str(job.id))
+
+    monkeypatch.setattr(service, "enqueue", fake_enqueue)
+    monkeypatch.setattr(app.state, "redis", None, raising=False)
+    return calls
 
 
 def claims_for(email: str, **overrides: Any) -> dict[str, Any]:

@@ -97,6 +97,70 @@ details.inline form input { flex: 1; }
   background: var(--text); color: #fff; padding: 0.6rem 1rem; border-radius: 6px; max-width: 90vw;
 }
 
+h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
+.crumb { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.crumb a { color: var(--muted); }
+.stack > * + * { margin-top: 1rem; }
+.stack > p { margin-bottom: 0; }
+.btn.icon { padding: 0.15rem 0.5rem; min-width: 2rem; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.link-btn { border-color: transparent; color: var(--accent); }
+
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.tool { display: flex; flex-direction: column; gap: 0.35rem; color: var(--text); text-decoration: none; padding: 1.1rem; }
+.tool:hover { border-color: var(--accent); }
+
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 2rem 1rem;
+  border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; text-align: center;
+}
+.dropzone:hover, .dropzone.over { border-color: var(--accent); background: #f3f7fd; }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.dropzone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.file-list { list-style: none; margin: 0; padding: 0; }
+.file-list:empty { display: none; }
+.file-list li {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line); border-radius: 6px; margin-bottom: 0.4rem; background: var(--surface); cursor: grab;
+}
+.file-list .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.choices { border: 0; padding: 0; margin: 0; }
+.choices legend { font-weight: 600; margin-bottom: 0.5rem; }
+.choice { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 0.4rem; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--accent); background: #f3f7fd; }
+.choice input[type="radio"] { margin-top: 0.3rem; }
+.choice input[type="number"] { width: 5rem; margin: 0 0.25rem; }
+.choice input[type="text"] { padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; width: 14rem; margin-left: 0.25rem; }
+
+.progress { height: 6px; background: #e8ebef; border-radius: 3px; overflow: hidden; }
+.progress .bar { height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+
+.page-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.75rem; margin-top: 0.5rem; }
+.page { margin: 0; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: grab; }
+.page .thumb { height: 170px; display: flex; align-items: center; justify-content: center; background: #f1f3f5; border-radius: 4px; overflow: hidden; }
+.page canvas { max-width: 150px; max-height: 150px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); background: #fff; transition: transform 0.15s; }
+.thumb[data-rot="90"] canvas { transform: rotate(90deg); }
+.thumb[data-rot="180"] canvas { transform: rotate(180deg); }
+.thumb[data-rot="270"] canvas { transform: rotate(270deg); }
+.page figcaption { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; }
+.page figcaption span { flex: 1; font-size: 0.85rem; color: var(--muted); }
+.page.removed .thumb { opacity: 0.25; }
+.page.removed figcaption span { text-decoration: line-through; }
+.sortable-ghost { opacity: 0.4; }
+
+.working::before {
+  content: ""; display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.5rem; vertical-align: -0.1rem;
+  border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.result { font-size: 1.25rem; }
+.saved { margin-left: 0.5rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--ok-bg); color: #1d6b3a; font-size: 0.95rem; }
+.tag.status-done { background: var(--ok-bg); color: #1d6b3a; }
+.tag.status-failed { background: var(--danger-bg); color: var(--danger); }
+.tag.status-running, .tag.status-queued { background: #e6eefb; color: var(--accent); }
+
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 0.75rem; }
   .table thead { display: none; }

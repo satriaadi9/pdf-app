@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException
@@ -14,10 +14,12 @@ from starlette.responses import Response
 
 from app.admin.router import router as admin_router
 from app.admin.service import AdminError
-from app.auth.deps import CurrentUser, LoginRequired
+from app.auth.deps import LoginRequired
 from app.auth.router import router as auth_router
 from app.config import get_settings
 from app.db import engine
+from app.jobs.router import router as jobs_router
+from app.jobs.service import JobError
 from app.security import CSRFMiddleware, SecurityHeadersMiddleware
 from app.templating import templates
 
@@ -51,6 +53,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(jobs_router)
 
 
 def _is_htmx(request: Request) -> bool:
@@ -75,7 +78,8 @@ def _error(request: Request, status: int, message: str) -> Response:
 
 
 @app.exception_handler(AdminError)
-async def _admin_error(request: Request, exc: AdminError) -> Response:
+@app.exception_handler(JobError)
+async def _domain_error(request: Request, exc: AdminError | JobError) -> Response:
     return _error(request, exc.status_code, exc.message)
 
 
@@ -83,11 +87,6 @@ async def _admin_error(request: Request, exc: AdminError) -> Response:
 async def _http_error(request: Request, exc: HTTPException) -> Response:
     message = exc.detail if exc.status_code != 404 else "Page not found."
     return _error(request, exc.status_code, str(message))
-
-
-@app.get("/", include_in_schema=False)
-async def home(request: Request, user: CurrentUser) -> HTMLResponse:
-    return templates.TemplateResponse(request, "home.html")
 
 
 @app.get("/healthz", include_in_schema=False)

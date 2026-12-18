@@ -13,7 +13,7 @@ CSRF_HEADER = "x-csrf-token"
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval'",  # pdf.js decodes JPX/JBIG2 scans in wasm
         "style-src 'self'",
         "img-src 'self' data: blob:",
         "connect-src 'self'",
