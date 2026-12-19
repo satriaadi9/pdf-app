@@ -1,14 +1,15 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: go-live (P5 hardening done 2026-12-18)
-All phases P0–P5 are built. Remaining work needs the user or campus IT, not code:
-- [ ] domain + DNS (e.g. pdf.ciputra.ac.id), ports 80/443 open from the internet for Let's Encrypt
-- [ ] server: Docker 24+, ~4 CPU / 8 GB; prod .env per README §2 (no COMPOSE_FILE, APP_ENV=prod)
-- [ ] Google: Internal consent screen if allowed; redirect URI https://<domain>/auth/callback
-- [ ] off-server copy of backups/ (rsync pull) · first restore drill on the real server
-P5 delivered: rate limits, HSTS/COOP/CORP, Caddy header/idle timeouts, log rotation, memory caps on every
-service, backup service + restore (drill passed), `make egress` (passes), README runbook. Load: 2×39 MB compress
-+ OCR concurrently in 28 s, heavy worker peak ≈285 MB.
+## Current phase: live (deployed 2026-12-19 at https://pdf.sift-uc.id)
+Prod: Cloudflare → campus gateway → Nginx Proxy Manager (proxy host → http://pdf-app:8080) → this stack
+via compose.npm.yml on network proxy-network. Server .env: APP_ENV=prod, SITE_ADDRESS=:8080,
+FORWARDED_ALLOW_IPS = private ranges + the gateway + Cloudflare ranges. Update: git pull && make up.
+Open items:
+- [ ] Google Console: redirect URI https://pdf.sift-uc.id/auth/callback; Internal consent screen if allowed
+- [ ] Admin → Settings: max file size ≤ 95 MB (Cloudflare free plan caps a request at 100 MB)
+- [ ] off-server copy of backups/ · restore drill on the server · origin firewall: Cloudflare-only
+P5 delivered: rate limits, HSTS/COOP/CORP, timeouts, log rotation, memory caps, daily backups + restore,
+`make egress`, README runbook. Renamed to PDF Tools (compose project pdf-app). Repo is public on GitHub.
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
@@ -28,6 +29,7 @@ service, backup service + restore (drill passed), `make egress` (passes), README
 - 2026-12-18 OCR: --skip-text default, output_type=pdf (no PDF/A gs rewrite), optimize=1, rotate_pages on,
   deskew opt-in. max_pages comes from policy via Tool.policy_options, overriding the client
 - 2026-12-18 Rate limits in memory, not Redis: one web process; login per IP is generous (campus NAT)
+- 2026-12-19 Behind NPM, not our Caddy TLS: Caddy stays as the internal edge (body limit, log filter)
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
 
 ## Open questions
@@ -45,5 +47,6 @@ service, backup service + restore (drill passed), `make egress` (passes), README
 - pikepdf add_overlay already undoes /Rotate: draw overlays at the page's visual size, no own transform.
 - Option elements: radios/selects with data-number send numbers; checkboxes send booleans; disabled fieldsets are skipped.
 - Debian 13: libvips42t64, libmagic1t64 (now in the base image for web too).
+- Public repo: never commit server IPs or hostnames of the origin (Cloudflare hides it).
 - Dev backups/ sits inside OneDrive (gitignored but synced). Prod servers keep it outside OneDrive.
 - The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote. Dev machine is arm64.
