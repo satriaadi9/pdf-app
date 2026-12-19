@@ -30,6 +30,6 @@
   <p class="muted small">Your files stay on the university server and are deleted {{ policy.retention_minutes }} minutes after upload.</p>
 </form>
 {% block vendor %}{% endblock %}
-<script src="/static/js/upload.js" defer></script>
+<script src="{{ static('js/upload.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 {% endblock %}

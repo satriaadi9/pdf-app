@@ -15,4 +15,4 @@
 <p class="muted small">Encrypted with AES-256. Keep the password safe: nobody, including the server admins, can recover it. The password is used once and never stored.</p>
 {% endblock %}
 {% block action %}Protect{% endblock %}
-{% block scripts %}<script src="/static/js/password.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ static('js/password.js') }}" defer></script>{% endblock %}

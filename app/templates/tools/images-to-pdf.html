@@ -18,5 +18,5 @@
 </fieldset>
 {% endblock %}
 {% block action %}Make PDF{% endblock %}
-{% block vendor %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
-{% block scripts %}<script src="/static/js/convert.js" defer></script>{% endblock %}
+{% block vendor %}<script src="{{ static('vendor/sortable-1.15.7.min.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ static('js/convert.js') }}" defer></script>{% endblock %}

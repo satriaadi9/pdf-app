@@ -1,4 +1,7 @@
+import hashlib
 from datetime import UTC, datetime
+from functools import cache
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -9,6 +12,15 @@ from app.auth.rbac import Perm, can_block, can_change_role, has_perm
 from app.config import get_settings
 
 _tz = ZoneInfo(get_settings().timezone)
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@cache
+def static_url(path: str) -> str:
+    """/static/<path>?v=<content hash>: a new URL per release, so CDN and browser caches never
+    serve an old file with a new page (Cloudflare keeps /static files for hours)."""
+    digest = hashlib.sha256((STATIC_DIR / path).read_bytes()).hexdigest()[:10]
+    return f"/static/{path}?v={digest}"
 
 
 def _context(request: Request) -> dict[str, Any]:
@@ -50,4 +62,5 @@ templates.env.globals.update(
     can=lambda user, perm: user is not None and has_perm(user.role, perm),
     can_block=can_block,
     can_change_role=can_change_role,
+    static=static_url,
 )

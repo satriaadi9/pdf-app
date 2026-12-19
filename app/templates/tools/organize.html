@@ -11,5 +11,5 @@
 <p id="organizer-loading" class="muted" hidden>Reading pages…</p>
 {% endblock %}
 {% block action %}Save PDF{% endblock %}
-{% block vendor %}<script src="/static/vendor/sortable-1.15.7.min.js" defer></script>{% endblock %}
-{% block scripts %}<script type="module" src="/static/js/pages.js"></script>{% endblock %}
+{% block vendor %}<script src="{{ static('vendor/sortable-1.15.7.min.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ static('js/pages.js') }}"></script>{% endblock %}

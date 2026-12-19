@@ -21,3 +21,14 @@ async def test_home_groups_every_tool_once(client, mock_google) -> None:
     for title, _ in GROUPS:
         assert f'<h2 class="group-title">{title}</h2>' in r.text
     assert r.text.count('class="card tool"') == len(TOOLS)
+
+
+async def test_static_urls_are_content_versioned(client) -> None:
+    import re
+
+    html = (await client.get("/login")).text
+    urls = re.findall(r'(?:src|href)="(/static/[^"]+)"', html)
+    assert urls and all(re.search(r"\?v=[0-9a-f]{10}$", u) for u in urls)
+    css = next(u for u in urls if "app.css" in u)
+    r = await client.get(css)
+    assert r.status_code == 200 and "page-login" in r.text

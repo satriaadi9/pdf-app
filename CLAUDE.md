@@ -49,6 +49,7 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 11. Workers sit on the `internal` network only (no egress). Do not add network calls to workers.
 12. Validate uploads with libmagic, never by extension. Size and count limits come from `load_policy()`.
 13. No inline `<script>`, `<style>`, `style=` or `hx-on`: the CSP forbids them. Put JS in `static/js/`.
+    Reference assets as `{{ static('js/x.js') }}` (content-hashed URL): Cloudflare caches /static for hours.
 14. Mutations are POST through htmx so the CSRF header gets sent. Plain `<form method=post>` will get a 403.
 
 ## Style
