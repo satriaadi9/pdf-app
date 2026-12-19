@@ -95,6 +95,13 @@ TOOLS: dict[str, Tool] = {
     ]
 }  # fmt: skip
 
+# Home page sections, in display order.
+GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("PDF", ("compress", "merge", "organize", "split")),
+    ("Convert", ("images-to-pdf", "pdf-to-images", "convert-images")),
+    ("Protect and stamp", ("protect", "unlock", "watermark", "page-numbers", "ocr")),
+)
+
 TOOLS_BY_QUEUE: dict[str, frozenset[str]] = {
     q: frozenset(k for k, t in TOOLS.items() if t.queue == q) for q in (FAST, HEAVY)
 }

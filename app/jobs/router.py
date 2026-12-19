@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from app.auth.deps import Session, require_perm
 from app.auth.rbac import Perm
 from app.jobs import service, storage
-from app.jobs.tools import TOOLS
+from app.jobs.tools import GROUPS, TOOLS
 from app.models import JobStatus, User
 from app.policy import load_policy
 from app.ratelimit import estimate_limit, job_limit
@@ -30,7 +30,13 @@ MEDIA_TYPES = {
 async def home(request: Request, user: ToolUser, session: Session) -> HTMLResponse:
     jobs = await service.recent_jobs(session, user)
     return templates.TemplateResponse(
-        request, "home.html", {"tools": TOOLS.values(), "jobs": jobs, "TOOLS": TOOLS}
+        request,
+        "home.html",
+        {
+            "groups": [(g, [TOOLS[k] for k in keys]) for g, keys in GROUPS],
+            "jobs": jobs,
+            "TOOLS": TOOLS,
+        },
     )
 
 

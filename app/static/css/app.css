@@ -195,3 +195,69 @@ fieldset:disabled { opacity: 0.5; }
 .field > input[type="password"] { font-weight: 400; max-width: 20rem; }
 .site-footer { text-align: center; padding: 2rem 1rem 1.5rem; }
 .site-footer a { color: inherit; }
+
+/* --- icons, brand ------------------------------------------------------------------------ */
+.icon { width: 1.4rem; height: 1.4rem; flex: none; }
+.brand { display: inline-flex; align-items: center; gap: 0.45rem; }
+.brand .icon { color: var(--accent); width: 1.5rem; height: 1.5rem; }
+
+/* --- sign-in ----------------------------------------------------------------------------- */
+body.page-login {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, #dfe9fb 0%, transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, #e6f2ec 0%, transparent 60%),
+    var(--bg);
+  min-height: 100vh;
+}
+.login {
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: center;
+  max-width: 960px; margin: 3rem auto 0;
+}
+.login > * { min-width: 0; }
+.login-intro h1 { font-size: 2.1rem; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+.lead { font-size: 1.05rem; color: var(--muted); margin: 0 0 1.75rem; max-width: 34rem; }
+.promises { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
+.promises li { display: flex; gap: 0.75rem; align-items: flex-start; }
+.promises .icon { color: var(--accent); margin-top: 0.1rem; }
+.login-card { padding: 2rem; text-align: center; box-shadow: 0 12px 32px rgba(28, 32, 38, 0.08); }
+.login-card h2 { margin: 0.5rem 0 0.25rem; font-size: 1.3rem; }
+.logo-lg { width: 2.6rem; height: 2.6rem; color: var(--accent); }
+.btn.google {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  margin: 1.25rem 0 0.75rem; padding: 0.65rem 1rem; font-weight: 500;
+}
+.btn.google:hover { border-color: var(--accent); box-shadow: 0 1px 4px rgba(31, 95, 191, 0.15); }
+.g-mark { width: 1.15rem; height: 1.15rem; }
+
+/* --- home -------------------------------------------------------------------------------- */
+.home-head p { margin: 0; }
+.home-head h1 { margin-bottom: 0.15rem; font-size: 1.75rem; letter-spacing: -0.01em; }
+.home-head { margin-bottom: 1.75rem; }
+.tool-group { margin-bottom: 2rem; }
+.group-title {
+  font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--muted); margin: 0 0 0.75rem;
+}
+.tool { flex-direction: row; align-items: flex-start; gap: 0.85rem; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.tool:hover { box-shadow: 0 6px 18px rgba(28, 32, 38, 0.08); transform: translateY(-1px); }
+.tool-text { display: flex; flex-direction: column; gap: 0.2rem; }
+.tool-icon {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 10px; flex: none;
+}
+.tone-0 .tool-icon { background: #e8f0fc; color: #1f5fbf; }
+.tone-1 .tool-icon { background: #e7f5ec; color: #1d7a46; }
+.tone-2 .tool-icon { background: #fdf1e3; color: #b25e09; }
+.tone-3 .tool-icon { background: #f1ebfb; color: #6a3fb5; }
+.table-card { padding: 0; overflow-x: auto; }
+.table-card .table { margin: 0; }
+.empty { padding: 1.25rem; border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; }
+
+@media (max-width: 760px) {
+  .login { grid-template-columns: minmax(0, 1fr); gap: 2rem; margin-top: 1rem; }
+  .login-intro h1 { font-size: 1.6rem; }
+  .login-card { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) { .tool { transition: none; } .tool:hover { transform: none; } }
+
+.target-readout { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.target-readout output { font-size: 1.15rem; font-weight: 600; min-width: 3.5rem; }

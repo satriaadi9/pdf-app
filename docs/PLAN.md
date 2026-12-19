@@ -4,7 +4,7 @@
 Staff at Universitas Ciputra compress, convert and merge PDFs on public sites (iLovePDF, Smallpdf…), which sends exam papers, grades and student data to third parties. The goal is a web app on a campus Docker server where:
 - files never leave the server; Google is used only for login, and no file bytes go to it
 - files are deleted automatically (default **1 hour**, superadmin can change it)
-- only `@ciputra.ac.id` Google accounts can log in, with `superadmin@ciputra.ac.id` as the fixed superadmin who can block accounts
+- only `@ciputra.ac.id` Google accounts can log in, with the configured `SUPERADMIN_EMAIL` as the fixed superadmin who can block accounts
 
 The folder `compress-app/` is empty, so this is a new project. Answers so far: campus server with a public domain, size unknown (plan for medium and scale with env vars), extras are OCR, protect/unlock, watermark and page numbers. Office→PDF is out of scope.
 

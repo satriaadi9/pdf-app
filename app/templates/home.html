@@ -1,32 +1,46 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
-<h1>Tools</h1>
-<div class="tool-grid">
-  {% for t in tools %}
-  <a class="card tool" href="/tools/{{ t.key }}">
-    <strong>{{ t.title }}</strong>
-    <span class="muted">{{ t.summary }}</span>
-  </a>
-  {% endfor %}
-</div>
+<header class="home-head">
+  <h1>Hi{% if user.name %}, {{ user.name.split()[0] }}{% endif %}</h1>
+  <p class="muted">What would you like to do?</p>
+</header>
 
-<h2>Your files</h2>
-{% if jobs %}
-<table class="table">
-  <thead><tr><th>File</th><th>Tool</th><th>Status</th><th>Size</th><th>Deleted</th></tr></thead>
-  <tbody>
-    {% for j in jobs %}
-    <tr>
-      <td><a href="/jobs/{{ j.id }}">{{ j.display_name or "Untitled" }}</a>{% if j.input_count > 1 %} <span class="muted small">+{{ j.input_count - 1 }} more</span>{% endif %}</td>
-      <td>{{ TOOLS[j.tool].title }}</td>
-      <td><span class="tag status-{{ j.status }}">{{ j.status }}</span></td>
-      <td class="nowrap">{{ j.input_bytes | filesize }}{% if j.output_bytes is not none %} → {{ j.output_bytes | filesize }}{% endif %}</td>
-      <td class="nowrap muted" data-expires="{{ j.expires_at.isoformat() }}">{{ j.expires_at | remaining }}</td>
-    </tr>
+{% for group, tools in groups %}
+<section class="tool-group tone-{{ loop.index0 % 4 }}">
+  <h2 class="group-title">{{ group }}</h2>
+  <div class="tool-grid">
+    {% for t in tools %}
+    <a class="card tool" href="/tools/{{ t.key }}">
+      <span class="tool-icon">{{ icon(t.key) }}</span>
+      <span class="tool-text"><strong>{{ t.title }}</strong><span class="muted small">{{ t.summary }}</span></span>
+    </a>
     {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="muted">Nothing here yet. Files you process are listed here until they are deleted.</p>
-{% endif %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="tool-group">
+  <h2 class="group-title">Your files</h2>
+  {% if jobs %}
+  <div class="card table-card">
+  <table class="table">
+    <thead><tr><th>File</th><th>Tool</th><th>Status</th><th>Size</th><th>Deleted</th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td><a href="/jobs/{{ j.id }}">{{ j.display_name or "Untitled" }}</a>{% if j.input_count > 1 %} <span class="muted small">+{{ j.input_count - 1 }} more</span>{% endif %}</td>
+        <td>{{ TOOLS[j.tool].title }}</td>
+        <td><span class="tag status-{{ j.status }}">{{ j.status }}</span></td>
+        <td class="nowrap">{{ j.input_bytes | filesize }}{% if j.output_bytes is not none %} → {{ j.output_bytes | filesize }}{% endif %}</td>
+        <td class="nowrap muted" data-expires="{{ j.expires_at.isoformat() }}">{{ j.expires_at | remaining }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty muted">Nothing here yet. Files you process appear here until they're deleted.</p>
+  {% endif %}
+</section>
 {% endblock %}

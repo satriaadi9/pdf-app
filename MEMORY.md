@@ -10,7 +10,7 @@ Open items (P0–P5 done; renamed PDF Tools, compose project pdf-app; repo is pu
 - [ ] off-server copy of backups/ · restore drill on the server · origin firewall: Cloudflare-only
 
 ## Decisions
-- 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
+- 2026-12-18 Superadmin = SUPERADMIN_EMAIL in .env only (never in the repo); ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
 - 2026-12-18 Retention 60 min, counted from job creation, so abandoned uploads are purged too
 - 2026-12-18 Uploads: one raw PUT per file. No multipart, nothing staged in /tmp, no DB connection held while streaming
 - 2026-12-18 Engine runs as `python -m app.engine.run` in its own process group; on timeout the group is SIGKILLed

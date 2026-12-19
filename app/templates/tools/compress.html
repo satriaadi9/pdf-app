@@ -25,11 +25,13 @@
     <input type="radio" name="opt.mode" value="target" id="mode-target">
     <div class="grow">
       <label for="mode-target"><strong>Target size</strong><br>
-        <span class="muted small">Set the largest size you can accept, for example an upload limit. Quality is reduced only as far as needed.</span></label>
+        <span class="muted small">Drag to choose how small, or type a limit in MB (for example an upload limit). Quality is reduced only as far as needed.</span></label>
       <div class="target-controls" id="target-controls">
-        <input type="range" id="target-range" min="0" max="1000" step="1" value="500" aria-label="Target size">
-        <span class="row">
-          <input type="number" name="opt.target_mb" id="target-mb" min="0.05" step="0.1" value="5" aria-label="Target size in MB"> MB
+        <input type="range" id="target-range" min="1" max="100" step="1" value="50" aria-label="Target size, percent of the original" disabled>
+        <span class="target-readout">
+          <output id="target-pct" for="target-range">50%</output>
+          <span class="muted small">of original ·</span>
+          <span class="row"><input type="number" name="opt.target_mb" id="target-mb" min="0.05" step="0.1" value="5" aria-label="Target size in MB"> MB</span>
         </span>
         <input type="hidden" name="opt.level" id="target-level" value="1">
       </div>

@@ -1,0 +1,38 @@
+{# 24×24 line icons drawn for this app; they inherit colour from CSS (currentColor). #}
+{% macro icon(name, cls="icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "logo" %}
+  <path d="M6 2.5h8l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/>
+{%- elif name == "compress" %}
+  <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>
+{%- elif name == "merge" %}
+  <rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="10" rx="1"/><path d="M7 13v3a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3M12 18v3"/>
+{%- elif name == "organize" %}
+  <rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><path d="M14 17h6M17 14v6"/>
+{%- elif name == "split" %}
+  <path d="M6 2.5h12a1 1 0 0 1 1 1v6.5M5 10V3.5a1 1 0 0 1 1-1M5 14v6.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V14"/><path d="M2 12h3M8 12h3M13 12h3M19 12h3"/>
+{%- elif name == "images-to-pdf" %}
+  <rect x="2.5" y="5" width="9" height="9" rx="1"/><path d="M2.5 12l3-3 3 3 1.5-1.5 1.5 1.5"/><path d="M13 9.5h3.5M15 7.5l2 2-2 2"/><path d="M18 4h3.5v16H13v-4"/>
+{%- elif name == "pdf-to-images" %}
+  <path d="M3 4h7v10H3z"/><path d="M5 7.5h3M5 10.5h3"/><path d="M11.5 9.5H15M13 7.5l2 2-2 2"/><rect x="16" y="5" width="6" height="9" rx="1"/><path d="M16 12l2-2 2 2 2-2"/>
+{%- elif name == "convert-images" %}
+  <rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M15 4h3a2 2 0 0 1 2 2v3M17.5 7 20 9.5 22.5 7M9 20H6a2 2 0 0 1-2-2v-3M6.5 17.5 4 15l-2.5 2.5"/>
+{%- elif name == "protect" %}
+  <rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5"/>
+{%- elif name == "unlock" %}
+  <rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 7.7-1.5M12 14.5v2.5"/>
+{%- elif name == "watermark" %}
+  <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>
+{%- elif name == "page-numbers" %}
+  <path d="M6 2.5h12a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1z"/><path d="M10 15l1.5-1V19M8.5 7h7M8.5 10h5"/>
+{%- elif name == "ocr" %}
+  <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7.5 9h9M7.5 12h9M7.5 15h5.5"/>
+{%- elif name == "shield" %}
+  <path d="M12 2.5 4.5 5.5v6c0 4.5 3.2 8.4 7.5 10 4.3-1.6 7.5-5.5 7.5-10v-6z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == "clock" %}
+  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == "server" %}
+  <rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="13" width="17" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

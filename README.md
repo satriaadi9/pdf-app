@@ -48,7 +48,7 @@ SITE_ADDRESS=pdf.example.ac.id
 PUBLIC_URL=https://pdf.example.ac.id
 HTTP_PORT=80
 HTTPS_PORT=443
-SUPERADMIN_EMAIL=superadmin@ciputra.ac.id
+SUPERADMIN_EMAIL=admin@example.ac.id
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 ```

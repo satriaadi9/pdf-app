@@ -1,11 +1,35 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Sign in · PDF Tools{% endblock %}
+{% block body_class %}page-login{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Sign in</h1>
-  <p>Compress, convert and merge PDFs and images. Your files stay on the university server and are deleted automatically.</p>
-  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-  <a class="btn primary block" href="/auth/login">Sign in with Google</a>
-  <p class="muted small">Use your @ciputra.ac.id or @student.ciputra.ac.id account.</p>
+{% if retention % 60 == 0 %}{% set keep = (retention // 60) ~ (" hour" if retention == 60 else " hours") %}{% else %}{% set keep = retention ~ " minutes" %}{% endif %}
+<section class="login">
+  <div class="login-intro">
+    <h1>PDF and image tools that keep your files on campus.</h1>
+    <p class="lead">Compress, merge, convert, protect and make scans searchable, in the browser, with nothing to install.</p>
+    <ul class="promises">
+      <li>{{ icon("server") }}<span><strong>Processed on the university server.</strong> Files are never sent to outside services.</span></li>
+      <li>{{ icon("clock") }}<span><strong>Deleted after {{ keep }}.</strong> Or sooner, with one click.</span></li>
+      <li>{{ icon("shield") }}<span><strong>Private to you.</strong> No one else can open your files, administrators included.</span></li>
+    </ul>
+  </div>
+
+  <div class="card login-card">
+    {{ icon("logo", "icon logo-lg") }}
+    <h2>Sign in</h2>
+    <p class="muted">Use your university Google account.</p>
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+    <a class="btn google" href="/auth/login">
+      <svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/>
+        <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/>
+        <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/>
+      </svg>
+      Sign in with Google
+    </a>
+    <p class="muted small">{{ domains | join(" or ") }}</p>
+  </div>
 </section>
 {% endblock %}

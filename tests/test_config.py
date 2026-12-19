@@ -26,7 +26,7 @@ def test_domains_are_split_and_lowercased() -> None:
 
 
 def test_superadmin_email_normalized() -> None:
-    assert make(superadmin_email=" superadmin@ciputra.ac.id ").superadmin_email == (
+    assert make(superadmin_email=" SuperAdmin@Ciputra.ac.id ").superadmin_email == (
         "superadmin@ciputra.ac.id"
     )
 

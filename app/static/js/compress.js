@@ -15,15 +15,16 @@
   const targetRadio = document.getElementById("mode-target");
   const spans = form.querySelectorAll("[data-estimate]");
 
+  const pctOut = document.getElementById("target-pct");
+
   let est = null;
   let pending = null;
   let userSetTarget = false;
-  let lo = 0.05;
-  let hi = 100;
+  let original = 0; // bytes of the picked file; known before the estimate arrives
 
   const approx = (bytes) => (est && bytes >= est.original * 0.99 ? "about the same size" : `≈ ${fmt(bytes)}`);
-  const posToMb = (pos) => lo * (hi / lo) ** (pos / 1000);
-  const mbToPos = (mb) => Math.round((1000 * Math.log(mb / lo)) / Math.log(hi / lo));
+  const pctOf = (bytes) => Math.round((bytes / original) * 100);
+  const saved = (bytes) => (bytes < original ? ` (${100 - pctOf(bytes)}% smaller)` : "");
 
   function presetBytes(name) {
     if (name === "lossless") return est.lossless;
@@ -37,39 +38,63 @@
 
   function predict() {
     const mb = Number(mbInput.value);
+    if (!original) { prediction.textContent = "Choose a PDF first."; return; }
     if (!(mb > 0)) { prediction.textContent = "Enter a size in MB."; return; }
+    const target = mb * MB;
     if (!est) {
-      prediction.textContent = `The file will be made ${mb} MB or smaller if possible.`;
       levelInput.value = "1";
+      prediction.textContent = `The file will be made ${fmt(target)} or smaller if possible. Estimating…`;
       return;
     }
-    const target = mb * MB;
     if (est.lossless <= target) {
       levelInput.value = "1";
-      prediction.textContent = `${approx(est.lossless)}. Fits without any quality loss.`;
+      prediction.textContent = `${approx(est.lossless)}${saved(est.lossless)}. Fits without any quality loss.`;
       return;
     }
     const fit = est.levels.find((lv) => lv.bytes <= target); // best quality that fits
     if (fit) {
       levelInput.value = String(fit.level);
-      prediction.textContent = `${approx(fit.bytes)}, with images at about ${fit.dpi} dpi.`;
+      prediction.textContent = `${approx(fit.bytes)}${saved(fit.bytes)}, with images at about ${fit.dpi} dpi.`;
     } else {
       const smallest = Math.min(...est.levels.map((lv) => lv.bytes));
       levelInput.value = String(est.levels.length);
-      prediction.textContent = `This file can't get that small. The smallest is about ${fmt(smallest)}; you'll get that.`;
+      prediction.textContent = `This file can't get that small. The smallest is about ${fmt(smallest)} (${pctOf(smallest)}%); you'll get that.`;
     }
   }
 
-  function setTarget(mb, fromSlider) {
-    const clamped = Math.min(Math.max(mb, 0.05), 1000);
-    mbInput.value = clamped < 10 ? clamped.toFixed(1) : String(Math.round(clamped));
-    if (!fromSlider) range.value = String(Math.min(1000, Math.max(0, mbToPos(clamped))));
+  function showPct(bytes) {
+    pctOut.textContent = `${Math.min(100, Math.max(1, pctOf(bytes)))}%`;
+  }
+
+  function setBytes(bytes, fromSlider) {
+    const mb = Math.min(Math.max(bytes / MB, 0.05), 1000);
+    mbInput.value = mb < 10 ? mb.toFixed(1) : String(Math.round(mb));
+    if (!fromSlider) range.value = String(Math.min(100, Math.max(Number(range.min), pctOf(mb * MB))));
+    showPct(mb * MB);
     predict();
   }
 
-  range.addEventListener("input", () => { selectTarget(); userSetTarget = true; setTarget(posToMb(Number(range.value)), true); });
-  mbInput.addEventListener("input", () => { selectTarget(); userSetTarget = true; range.value = String(mbToPos(Number(mbInput.value) || lo)); predict(); });
+  range.addEventListener("input", () => {
+    selectTarget();
+    userSetTarget = true;
+    setBytes((Number(range.value) / 100) * original, true);
+  });
+  mbInput.addEventListener("input", () => {
+    selectTarget();
+    userSetTarget = true;
+    const bytes = (Number(mbInput.value) || 0) * MB;
+    if (original) { range.value = String(Math.min(100, Math.max(Number(range.min), pctOf(bytes)))); showPct(bytes); }
+    predict();
+  });
   form.querySelector(".choice.target").addEventListener("pointerdown", selectTarget);
+
+  function setOriginal(bytes) {
+    original = bytes;
+    range.disabled = !bytes;
+    range.min = "1";
+    if (bytes && !userSetTarget) setBytes(bytes / 2, false);
+    else predict();
+  }
 
   function clear() {
     est = null;
@@ -81,16 +106,20 @@
 
   function show() {
     spans.forEach((s) => { s.textContent = approx(presetBytes(s.dataset.estimate)); });
+    original = est.original;
     const smallest = Math.min(...est.levels.map((lv) => lv.bytes));
-    lo = Math.max(0.05, (smallest / MB) * 0.5);
-    hi = Math.max(lo * 1.5, est.original / MB);
+    range.min = String(Math.max(1, Math.floor(pctOf(smallest)))); // can't go below what's reachable
     status.textContent = est.sampled_pages < est.pages
       ? `· sizes estimated from ${est.sampled_pages} of ${est.pages} pages`
       : "· estimated sizes";
-    setTarget(userSetTarget ? Number(mbInput.value) : presetBytes("small") / MB, false);
+    setBytes(userSetTarget ? Number(mbInput.value) * MB : presetBytes("small"), false);
   }
 
-  form.addEventListener("files-changed", (e) => { if (!e.detail.files.length) clear(); });
+  form.addEventListener("files-changed", (e) => {
+    const [file] = e.detail.files;
+    if (!file) { clear(); setOriginal(0); return; }
+    if (file.size !== original) { userSetTarget = false; setOriginal(file.size); }
+  });
   form.addEventListener("uploaded", async (e) => {
     clear();
     const { id } = e.detail;

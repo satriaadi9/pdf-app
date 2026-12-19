@@ -41,7 +41,7 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
    Plain outbound links (the footer's GitHub credit) are fine: they load nothing.
 4. Permission checks go only through `require_perm(Perm.X)`. Never compare roles inline in routers.
 5. Nobody, superadmin included, can read another user's files. Job lookups always filter by `user_id`, and a miss returns 404, not 403.
-6. `SUPERADMIN_EMAIL` is forced to superadmin at login and cannot be blocked or demoted. No other superadmin can exist.
+6. `SUPERADMIN_EMAIL` (set in .env only; never write the real address into the public repo) is forced to superadmin at login and cannot be blocked or demoted. No other superadmin can exist.
 7. The login gate checks `email_verified`, the `hd` claim and the email suffix against `ALLOWED_DOMAINS`. The `hd` request param is only a hint.
 8. Every admin mutation writes an `audit_log` row in the same transaction.
 9. Compress never returns a file larger than its input; if the result is not smaller, return the original. Ghostscript always runs with `-dSAFER`, and every subprocess has a timeout.

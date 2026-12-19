@@ -10,6 +10,8 @@ from typing import Any
 _dev_url = os.environ["DATABASE_URL"]
 os.environ["DATABASE_URL"] = _dev_url.rsplit("/", 1)[0] + "/app_test"
 os.environ["APP_ENV"] = "dev"
+# Placeholder: the real address lives only in .env.
+os.environ["SUPERADMIN_EMAIL"] = "superadmin@ciputra.ac.id"
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -18,7 +20,7 @@ from httpx2 import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E402
 
-SUPERADMIN = "superadmin@ciputra.ac.id"
+SUPERADMIN = os.environ["SUPERADMIN_EMAIL"]
 
 
 async def _recreate_test_db() -> None:

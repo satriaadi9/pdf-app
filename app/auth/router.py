@@ -9,6 +9,7 @@ from app.auth import google
 from app.auth.deps import Session, optional_user
 from app.config import get_settings
 from app.models import User
+from app.policy import load_policy
 from app.ratelimit import login_limit
 from app.security import new_csrf_token
 from app.templating import templates
@@ -27,13 +28,21 @@ LOGIN_ERRORS = {
 
 @router.get("/login", include_in_schema=False)
 async def login_page(
-    request: Request, user: Annotated[User | None, Depends(optional_user)], error: str = ""
+    request: Request,
+    session: Session,
+    user: Annotated[User | None, Depends(optional_user)],
+    error: str = "",
 ) -> Response:
     if user is not None:
         return RedirectResponse("/", status_code=303)
     domains = ", ".join(f"@{d}" for d in _settings.allowed_domains)
     message = LOGIN_ERRORS.get(error, "").format(domains=domains)
-    return templates.TemplateResponse(request, "login.html", {"error": message})
+    context = {
+        "error": message,
+        "domains": [f"@{d}" for d in _settings.allowed_domains],
+        "retention": (await load_policy(session)).retention_minutes,
+    }
+    return templates.TemplateResponse(request, "login.html", context)
 
 
 @router.get("/auth/login", include_in_schema=False, dependencies=[Depends(login_limit)])
