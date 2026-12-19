@@ -161,8 +161,8 @@ services:
       - ${BACKUP_DIR:-./backups}:/backups
     networks: [internal]
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:  # the first dump runs at start; dump the migrated schema, not an empty db
+        condition: service_completed_successfully
     deploy:
       resources:
         limits: { cpus: "0.5", memory: 256M }
