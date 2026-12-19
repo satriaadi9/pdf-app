@@ -48,6 +48,10 @@ async def _clean_state(_database: None) -> AsyncIterator[None]:
             text("TRUNCATE users, audit_log, settings, jobs RESTART IDENTITY CASCADE")
         )
     shutil.rmtree(get_settings().data_dir, ignore_errors=True)
+    from app.ratelimit import ALL
+
+    for limiter in ALL:
+        limiter.reset()
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-# UC PDF Tools: self-hosted PDF & image toolkit
+# PDF Tools: self-hosted PDF & image toolkit
 
 ## Context
 Staff at Universitas Ciputra compress, convert and merge PDFs on public sites (iLovePDF, Smallpdf…), which sends exam papers, grades and student data to third parties. The goal is a web app on a campus Docker server where:

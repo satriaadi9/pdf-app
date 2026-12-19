@@ -19,7 +19,7 @@ services:
   # One-off tooling container: tests, lint, alembic revisions. Not started by `up`.
   dev:
     build: { context: ., target: dev }
-    image: ucpdf-dev
+    image: pdf-app-dev
     profiles: [tools]
     environment:
       DATABASE_URL: postgresql+asyncpg://app:${POSTGRES_PASSWORD}@postgres:5432/app

@@ -20,6 +20,7 @@ from app.config import get_settings
 from app.db import engine
 from app.jobs.router import router as jobs_router
 from app.jobs.service import JobError
+from app.ratelimit import RateLimited
 from app.security import CSRFMiddleware, SecurityHeadersMiddleware
 from app.templating import templates
 
@@ -36,20 +37,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-app = FastAPI(
-    title="UC PDF Tools", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
-)
+app = FastAPI(title="PDF Tools", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 # Added last = outermost: SecurityHeaders → Session → CSRF → routes.
 app.add_middleware(CSRFMiddleware)
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret,
-    session_cookie="ucpdf_session",
+    session_cookie="pdftools_session",
     max_age=SESSION_MAX_AGE,
     same_site="lax",
     https_only=not settings.is_dev,
 )
-app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(SecurityHeadersMiddleware, hsts=not settings.is_dev)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.include_router(auth_router)
 app.include_router(admin_router)
@@ -67,20 +66,31 @@ async def _login_required(request: Request, _: LoginRequired) -> Response:
     return RedirectResponse("/login", status_code=303)
 
 
-def _error(request: Request, status: int, message: str) -> Response:
+def _error(
+    request: Request, status: int, message: str, headers: dict[str, str] | None = None
+) -> Response:
     if _is_htmx(request):
-        return PlainTextResponse(message, status_code=status)
+        return PlainTextResponse(message, status_code=status, headers=headers)
     if "text/html" in request.headers.get("accept", ""):
         return templates.TemplateResponse(
-            request, "error.html", {"status": status, "message": message}, status_code=status
+            request,
+            "error.html",
+            {"status": status, "message": message},
+            status_code=status,
+            headers=headers,
         )
-    return JSONResponse({"detail": message}, status_code=status)
+    return JSONResponse({"detail": message}, status_code=status, headers=headers)
 
 
 @app.exception_handler(AdminError)
 @app.exception_handler(JobError)
 async def _domain_error(request: Request, exc: AdminError | JobError) -> Response:
     return _error(request, exc.status_code, exc.message)
+
+
+@app.exception_handler(RateLimited)
+async def _rate_limited(request: Request, exc: RateLimited) -> Response:
+    return _error(request, 429, exc.message, {"Retry-After": str(exc.retry_after)})
 
 
 @app.exception_handler(HTTPException)

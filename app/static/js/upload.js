@@ -235,5 +235,5 @@
     }
   });
 
-  window.ucpdf = { api, fmt };
+  window.pdftools = { api, fmt };
 })();

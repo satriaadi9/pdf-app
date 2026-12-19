@@ -1,0 +1,16 @@
+# Behind an existing reverse proxy (e.g. Nginx Proxy Manager) that owns ports 80/443 and terminates
+# TLS. Caddy publishes no ports; it joins the proxy's Docker network as host "pdf-app" and listens
+# on SITE_ADDRESS (":8080"). Proxy host to configure: http://pdf-app:8080.
+# Enable with COMPOSE_FILE=docker-compose.yml:compose.npm.yml and PROXY_NETWORK in .env.
+services:
+  caddy:
+    ports: !reset []
+    networks:
+      edge: {}
+      proxy:
+        aliases: [pdf-app]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set PROXY_NETWORK in .env to the proxy's Docker network}

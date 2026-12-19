@@ -1,6 +1,6 @@
-# UC PDF Tools
+# PDF Tools
 
-Self-hosted PDF/image toolkit for Universitas Ciputra staff. Files never leave the server and are auto-deleted (default 60 min).
+Self-hosted PDF/image toolkit for university staff and students. Files never leave the server and are auto-deleted (default 60 min).
 Full design: `docs/PLAN.md` (read only when a task needs architecture detail). Current state: `MEMORY.md`.
 
 ## Stack
@@ -12,7 +12,8 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 ## Commands (everything runs in Docker; the host has no uv or py3.13)
 - `make env` once, then `make up` / `make down` / `make logs`. Dev URL: http://localhost:8080
 - `make test` (ARGS="-k x") and `make lint` / `make fmt` run in the `dev` container (worker image + dev deps)
-- `make ping` checks both queues · `make lock` after editing pyproject deps
+- `make ping` checks both queues · `make egress` checks network isolation · `make lock` after editing deps
+- `make backup` / `make restore f=...`: metadata pg_dump (service `backup`, daily). Ops runbook: `README.md`
 - `make migrate m="msg"` then `make upgrade`. The `migrate` service also runs before web on every `up`
 - `.env` `COMPOSE_FILE` adds `compose.dev.yml` (reload, bind mounts, `dev` service). Prod `.env` leaves it out
 
@@ -25,7 +26,8 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 - Job flow: POST /jobs → PUT /jobs/{id}/files/{n} (raw body, streamed) → POST /jobs/{id}/start → worker `run_job`
 - `app/worker.py`: arq `FastWorker`/`HeavyWorker` (queue names in `app/queues.py`) · `app/cli.py`: ops commands
 - `app/config.py`: `get_settings()` · `app/db.py`: engine, `get_session` · `app/models.py`: all tables
-- `app/policy.py`: superadmin-editable limits (`load_policy`) · `app/security.py`: CSRF + CSP middleware
+- `app/policy.py`: superadmin-editable limits (`load_policy`) · `app/security.py`: CSRF, CSP, HSTS (prod)
+- `app/ratelimit.py`: in-process limits as route dependencies (web runs one process; keep it that way)
 - `app/templating.py`: `templates` with `user`/`csrf_token` injected · `app/static/js/app.js` sets the CSRF header for htmx
 - `tests/conftest.py`: `login(client, mock_google, email)` signs in via the real callback with mocked Google claims;
   `enqueued` fixture captures jobs (call `run_job({}, id)` yourself) · `tests/samples.py` generates PDFs
@@ -35,7 +37,8 @@ img2pdf (img→pdf) · pyvips (images, HEIC) · reportlab (overlays) · OCRmyPDF
 2. Never log file names, file contents or passwords. Log only job_id, tool, byte sizes and duration.
    Paths hold no user text (`in/000.pdf`; names in `names.json`). Passwords are `Tool.secret_fields`:
    sent only at POST /start, held in Redis by `jobs/vault.py` (read once), never in Postgres.
-3. No external URLs in the frontend: no CDN, fonts or analytics. Vendor everything into `static/vendor/`.
+3. No external resources in the frontend: no CDN, fonts or analytics. Vendor everything into `static/vendor/`.
+   Plain outbound links (the footer's GitHub credit) are fine: they load nothing.
 4. Permission checks go only through `require_perm(Perm.X)`. Never compare roles inline in routers.
 5. Nobody, superadmin included, can read another user's files. Job lookups always filter by `user_id`, and a miss returns 404, not 403.
 6. `SUPERADMIN_EMAIL` is forced to superadmin at login and cannot be blocked or demoted. No other superadmin can exist.

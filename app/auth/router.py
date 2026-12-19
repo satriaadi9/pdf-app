@@ -9,6 +9,7 @@ from app.auth import google
 from app.auth.deps import Session, optional_user
 from app.config import get_settings
 from app.models import User
+from app.ratelimit import login_limit
 from app.security import new_csrf_token
 from app.templating import templates
 
@@ -17,7 +18,7 @@ router = APIRouter()
 _settings = get_settings()
 
 LOGIN_ERRORS = {
-    "domain": "Sign in with your UC Google account ({domains}).",
+    "domain": "Sign in with your university Google account ({domains}).",
     "unverified": "Google did not confirm this email address.",
     "blocked": "Your account is blocked. Contact the administrator.",
     "oauth": "Sign-in failed. Try again.",
@@ -35,12 +36,17 @@ async def login_page(
     return templates.TemplateResponse(request, "login.html", {"error": message})
 
 
-@router.get("/auth/login", include_in_schema=False)
+@router.get("/auth/login", include_in_schema=False, dependencies=[Depends(login_limit)])
 async def auth_login(request: Request) -> Response:
     return await google.start_login(request)
 
 
-@router.get("/auth/callback", name="auth_callback", include_in_schema=False)
+@router.get(
+    "/auth/callback",
+    name="auth_callback",
+    include_in_schema=False,
+    dependencies=[Depends(login_limit)],
+)
 async def auth_callback(request: Request, session: Session) -> Response:
     try:
         claims = await google.fetch_claims(request)

@@ -11,6 +11,7 @@ from app.jobs import service, storage
 from app.jobs.tools import TOOLS
 from app.models import JobStatus, User
 from app.policy import load_policy
+from app.ratelimit import estimate_limit, job_limit
 from app.templating import templates
 
 router = APIRouter(include_in_schema=False)
@@ -47,7 +48,7 @@ class CreateJob(BaseModel):
     options: dict[str, Any] = {}
 
 
-@router.post("/jobs", status_code=201)
+@router.post("/jobs", status_code=201, dependencies=[Depends(job_limit)])
 async def create_job(body: CreateJob, user: ToolUser, session: Session) -> dict[str, str]:
     job = await service.create_job(session, user, body.tool, body.options)
     return {"id": str(job.id)}
@@ -87,7 +88,7 @@ async def start_job(
     return {"url": f"/jobs/{job.id}"}
 
 
-@router.post("/jobs/{job_id}/estimate")
+@router.post("/jobs/{job_id}/estimate", dependencies=[Depends(estimate_limit)])
 async def estimate(
     request: Request, job_id: uuid.UUID, user: ToolUser, session: Session
 ) -> dict[str, Any]:

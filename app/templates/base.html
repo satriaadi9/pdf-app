@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
-  <title>{% block title %}UC PDF Tools{% endblock %}</title>
+  <title>{% block title %}PDF Tools{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/vendor/htmx-2.0.11.min.js" defer></script>
   <script src="/static/js/app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">UC PDF Tools</a>
+    <a class="brand" href="/">PDF Tools</a>
     {% if user %}
     <nav>
       <a href="/">Tools</a>
@@ -25,6 +25,7 @@
     {% endif %}
   </header>
   <main>{% block content %}{% endblock %}</main>
+  <footer class="site-footer muted small">© 2026 <a href="https://github.com/satriaadi9" rel="noopener noreferrer">satriaadi9</a></footer>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>

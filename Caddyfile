@@ -1,9 +1,21 @@
 {
 	admin off
+	servers {
+		# Keep the real client IP from a reverse proxy in front (NPM), reading X-Forwarded-For
+		# right to left so a client can't spoof it. Direct internet clients aren't private, so
+		# their X-Forwarded-For is replaced.
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+		timeouts {
+			read_header 15s
+			idle 2m
+		}
+	}
 }
 
 {$SITE_ADDRESS} {
 	encode zstd gzip
+	header -Server
 
 	request_body {
 		max_size {$MAX_BODY}

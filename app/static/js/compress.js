@@ -5,7 +5,7 @@
   const form = document.getElementById("job-form");
   if (!form || form.dataset.tool !== "compress") return;
 
-  const { api, fmt } = window.ucpdf;
+  const { api, fmt } = window.pdftools;
   const MB = 1024 * 1024;
   const status = document.getElementById("estimate-status");
   const range = document.getElementById("target-range");

@@ -1,15 +1,14 @@
 # State (overwrite, don't append; keep under 50 lines)
 
-## Current phase: P5 hardening + go-live (P4 extras done 2026-12-18)
-Done: P0 stack · P1 auth/RBAC · P2 pipeline + compress/merge/organize/split · P2.1 target size, page-level
-merge · P3 image conversions · P4 protect/unlock, watermark, page numbers, OCR (live: 3-line scan in 2.1 s).
-
-P5 checklist:
-- [ ] rate limits (login, POST /jobs per user) · request timeouts · check container CPU/memory caps under load
-- [ ] egress test in CI-like script: workers can't reach the internet, web only Google
-- [ ] Postgres backup of metadata (pg_dump cron, retention) · restore drill
-- [ ] prod: Google OAuth client + redirect URI, DNS + SITE_ADDRESS/PUBLIC_URL, APP_ENV=prod checks
-- [ ] README runbook: install, update, backup/restore, rotate secrets, change superadmin, logs
+## Current phase: go-live (P5 hardening done 2026-12-18)
+All phases P0–P5 are built. Remaining work needs the user or campus IT, not code:
+- [ ] domain + DNS (e.g. pdf.ciputra.ac.id), ports 80/443 open from the internet for Let's Encrypt
+- [ ] server: Docker 24+, ~4 CPU / 8 GB; prod .env per README §2 (no COMPOSE_FILE, APP_ENV=prod)
+- [ ] Google: Internal consent screen if allowed; redirect URI https://<domain>/auth/callback
+- [ ] off-server copy of backups/ (rsync pull) · first restore drill on the real server
+P5 delivered: rate limits, HSTS/COOP/CORP, Caddy header/idle timeouts, log rotation, memory caps on every
+service, backup service + restore (drill passed), `make egress` (passes), README runbook. Load: 2×39 MB compress
++ OCR concurrently in 28 s, heavy worker peak ≈285 MB.
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
@@ -28,10 +27,11 @@ P5 checklist:
 - 2026-12-18 Protect: AES-256 (R6), random owner password; Unlock removes everything given the open password
 - 2026-12-18 OCR: --skip-text default, output_type=pdf (no PDF/A gs rewrite), optimize=1, rotate_pages on,
   deskew opt-in. max_pages comes from policy via Tool.policy_options, overriding the client
+- 2026-12-18 Rate limits in memory, not Redis: one web process; login per IP is generous (campus NAT)
 - 2026-12-18 Office→PDF out of scope; PyMuPDF avoided (AGPL)
 
 ## Open questions
-- App domain (SITE_ADDRESS, PUBLIC_URL, Google redirect URI) · UC IT: Internal consent screen? · server specs
+- App domain · campus IT: Internal consent screen? · server specs (see the go-live list)
 
 ## Gotchas
 - `hd` can be the primary domain for secondary-domain accounts; check hd and the email domain separately.
@@ -45,4 +45,5 @@ P5 checklist:
 - pikepdf add_overlay already undoes /Rotate: draw overlays at the page's visual size, no own transform.
 - Option elements: radios/selects with data-number send numbers; checkboxes send booleans; disabled fieldsets are skipped.
 - Debian 13: libvips42t64, libmagic1t64 (now in the base image for web too).
+- Dev backups/ sits inside OneDrive (gitignored but synced). Prod servers keep it outside OneDrive.
 - The repo is in OneDrive: the venv lives at /opt/venv inside images. Push to a remote. Dev machine is arm64.

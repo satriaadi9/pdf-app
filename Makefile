@@ -1,7 +1,7 @@
 DC := docker compose
 UV_IMAGE := ghcr.io/astral-sh/uv:0.14-python3.13-trixie-slim
 
-.PHONY: help env lock build up down logs ps test lint fmt migrate upgrade ping shell
+.PHONY: help env lock build up down logs ps test lint fmt migrate upgrade ping shell backup restore egress
 
 help:
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
@@ -51,3 +51,15 @@ ping: ## check both worker queues answer
 
 shell: ## bash in the dev container
 	$(DC) run --rm dev bash
+
+backup: ## metadata backup now, into BACKUP_DIR (the backup service also runs daily)
+	$(DC) exec backup sh -c 'umask 077 && pg_dump -h postgres -U app -d app -Fc -Z 6 -f /backups/pdf-app-manual-$$(date -u +%Y%m%dT%H%M%SZ).dump && ls -l /backups | tail -3'
+
+restore: ## restore a backup: make restore f=backups/pdf-app-....dump (stops the app meanwhile)
+	@test -f "$(f)" || { echo "usage: make restore f=backups/<file>.dump"; exit 1; }
+	$(DC) stop caddy web worker-fast worker-heavy backup
+	$(DC) exec -T postgres pg_restore -U app -d app --clean --if-exists --no-owner --single-transaction < "$(f)"
+	$(DC) up -d
+
+egress: ## check that workers/db/redis have no internet and web reaches Google
+	./deploy/check-egress.sh

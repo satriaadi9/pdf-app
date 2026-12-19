@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set max_files = [tool.max_files or policy.max_files_per_job, policy.max_files_per_job] | min %}
 {% set noun = "image" if tool.takes_images else "PDF" %}
-{% block title %}{{ tool.title }} · UC PDF Tools{% endblock %}
+{% block title %}{{ tool.title }} · PDF Tools{% endblock %}
 {% block content %}
 <p class="crumb"><a href="/">Tools</a></p>
 <h1>{{ tool.title }}</h1>
