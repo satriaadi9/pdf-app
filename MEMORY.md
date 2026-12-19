@@ -8,8 +8,7 @@ Open items:
 - [ ] Google Console: redirect URI https://pdf.sift-uc.id/auth/callback; Internal consent screen if allowed
 - [ ] Admin → Settings: max file size ≤ 95 MB (Cloudflare free plan caps a request at 100 MB)
 - [ ] off-server copy of backups/ · restore drill on the server · origin firewall: Cloudflare-only
-P5 delivered: rate limits, HSTS/COOP/CORP, timeouts, log rotation, memory caps, daily backups + restore,
-`make egress`, README runbook. Renamed to PDF Tools (compose project pdf-app). Repo is public on GitHub.
+P0–P5 done; renamed to PDF Tools (compose project pdf-app). Repo is public on GitHub.
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
