@@ -4,11 +4,10 @@
 Prod: Cloudflare → campus gateway → Nginx Proxy Manager (proxy host → http://pdf-app:8080) → this stack
 via compose.npm.yml on network proxy-network. Server .env: APP_ENV=prod, SITE_ADDRESS=:8080,
 FORWARDED_ALLOW_IPS = private ranges + the gateway + Cloudflare ranges. Update: git pull && make up.
-Open items:
+Open items (P0–P5 done; renamed PDF Tools, compose project pdf-app; repo is public):
 - [ ] Google Console: redirect URI https://pdf.sift-uc.id/auth/callback; Internal consent screen if allowed
 - [ ] Admin → Settings: max file size ≤ 95 MB (Cloudflare free plan caps a request at 100 MB)
 - [ ] off-server copy of backups/ · restore drill on the server · origin firewall: Cloudflare-only
-P0–P5 done; renamed to PDF Tools (compose project pdf-app). Repo is public on GitHub.
 
 ## Decisions
 - 2026-12-18 Superadmin superadmin@ciputra.ac.id; ALLOWED_DOMAINS=ciputra.ac.id,student.ciputra.ac.id
@@ -20,7 +19,7 @@ P0–P5 done; renamed to PDF Tools (compose project pdf-app). Repo is public on 
 - 2026-12-18 Compress uploads on pick (data-upload-early); options are final at POST /start; estimate cached in jobs.analysis
 - 2026-12-18 Level sizes aren't monotonic (gs AutoFilter); always pick the best level that fits, never assume order
 - 2026-12-18 Organize forbids duplicate pages (pikepdf foreign-page copy); deleted pages are omitted from the spec
-- 2026-12-18 httpx2; no Alpine; CSP allows 'wasm-unsafe-eval' (pdf.js JPX/JBIG2 decoders)
+- 2026-12-18 httpx2; no Alpine; CSP allows 'wasm-unsafe-eval'
 - 2026-12-18 Inputs are in/NNN.<real ext> with original names in names.json (paths reach tracebacks/ocrmypdf
   logs); outputs named NNN.* get the original name back inside ZIPs (duplicates get -N). Images→PDF passes JPEG/PNG/TIFF/GIF to img2pdf untouched; HEIC/WebP/AVIF
   → JPEG Q95, alpha → flattened PNG. convert-images drops EXIF/GPS unless asked (keeps the ICC profile)
